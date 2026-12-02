@@ -106,7 +106,12 @@
           }
           // 種牡馬側の工程（左上が自分で組んだ種牡馬のとき）の危険も同じく ⚠ を出す。
           const sireSide = result.sireSide ? result.sireSide.summary.dangerCellIndexes : [];
-          return result.summary.dangerCellIndexes.concat(sireSide);
+          // 血統表の中の ★N薄め を作る工程の危険も同じく（#23）。
+          const thin = (result.thinChains || []).reduce(
+            (list, chain) => list.concat(chain.summary.dangerCellIndexes),
+            []
+          );
+          return result.summary.dangerCellIndexes.concat(sireSide, thin);
         },
         // 同一実馬 variant の自己重複セル。判定自体は judgeInbreed が血統表の更新
         // ごとに行っているが、⚠ の出方を工程診断（planDangerCellIndexes）と揃える

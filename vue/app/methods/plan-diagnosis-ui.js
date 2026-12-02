@@ -52,10 +52,18 @@
           try {
             // 繁殖牝馬側の計画と、左上が自分で組んだ種牡馬なら種牡馬側の計画。
             // どちらも工程の種牡馬と基礎繁殖牝馬の detail を先に揃えておく。
+            // 血統表の中の ★N薄め を作る工程（#23）は、その馬の 16 マスを切り出した
+            // 中のセル番号で工程を持つので、切り出した selected と組にして扱う。
             const plans = [
-              planLogic.detectPlan(this.selected, this.identityResolver),
-              planLogic.detectSireSidePlan(this.selected, this.identityResolver),
-            ].filter(Boolean);
+              { detected: planLogic.detectPlan(this.selected, this.identityResolver), cells: this.selected },
+              { detected: planLogic.detectSireSidePlan(this.selected, this.identityResolver), cells: this.selected },
+            ]
+              .concat(
+                planLogic
+                  .detectThinChainPlans(this.selected, this.identityResolver)
+                  .map((thin) => ({ detected: thin.plan, cells: thin.selected }))
+              )
+              .filter((item) => item.detected);
             const horsesByKey = new Map();
             const maresByName = new Map();
             const maresByRef = new Map();
@@ -63,10 +71,14 @@
               this.identityResolver?.identityKey(ref) || "";
 
             const targets = [];
-            plans.forEach((detected) => {
+            plans.forEach(({ detected, cells }) => {
               detected.steps.forEach((step) => {
-                targets.push(this.selected[step.sireIndex]);
+                targets.push(cells[step.sireIndex]);
               });
+              // 名前の無い基礎繁殖牝馬は父の血統で深くする（plan-diagnosis.js）。
+              if (detected.baseDepth > 0) {
+                targets.push(cells[detected.baseCellIndex]);
+              }
               if (detected.baseMareRef?.kind === "custom") {
                 targets.push(
                   this.customHorseDetails[detected.baseMareRef.id] || null

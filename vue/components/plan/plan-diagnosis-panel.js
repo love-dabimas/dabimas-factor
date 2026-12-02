@@ -76,6 +76,10 @@
       sireSide: function () {
         return this.result ? this.result.sireSide || null : null;
       },
+      // 血統表の中の ★N薄め を作る工程（危険のあったものだけ・#23）。
+      thinChains: function () {
+        return this.result ? this.result.thinChains || [] : [];
+      },
       sireSideSummaryLines: function () {
         var side = this.sireSide;
         if (!side) {
@@ -108,6 +112,13 @@
       },
     },
     methods: {
+      thinChainLines: function (chain) {
+        return [
+          planHeading(chain.planDepth, chain.baseMareName),
+          "途中工程：" + intermediateText(chain.steps),
+          "その馬が生まれる工程：" + finalStepText(chain.steps),
+        ];
+      },
       stepHeading: function (step) {
         return "工程" + step.stepNo + "　" + step.mareLabel + " × " + step.sireName + (step.sireSubName || "");
       },
@@ -157,6 +168,25 @@
             <div
               v-for="step in sireSide.steps"
               :key="'sire-step-' + step.stepNo"
+              :class="stepClass(step)"
+            >
+              <div class="plan-diagnosis-step-heading">{{ stepHeading(step) }}</div>
+              <div class="plan-diagnosis-step-result">{{ stepResultText(step) }}</div>
+            </div>
+          </template>
+
+          <template v-for="chain in thinChains">
+            <div :key="'thin-title-' + chain.cellIndex" class="plan-diagnosis-section-title">
+              {{ chain.stallionName }} を作る工程
+            </div>
+            <div
+              v-for="line in thinChainLines(chain)"
+              :key="'thin-' + chain.cellIndex + '-' + line"
+              class="plan-diagnosis-panel-summary"
+            >{{ line }}</div>
+            <div
+              v-for="step in chain.steps"
+              :key="'thin-' + chain.cellIndex + '-step-' + step.stepNo"
               :class="stepClass(step)"
             >
               <div class="plan-diagnosis-step-heading">{{ stepHeading(step) }}</div>

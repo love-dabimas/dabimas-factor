@@ -22,6 +22,13 @@
  * - 左上の種牡馬が自分で組んだ馬（★N薄めの仮の馬・自家製馬）のときは、その馬を
  *   作るまでの母系も工程として診断する。種牡馬側の母（深さ 1）に父（セル 1）を
  *   付けた配合が、その種牡馬が生まれる最後の工程になる。
+ *
+ * 血統表の中の ★N薄め を作る工程（#23）:
+ * - 左上以外のマスにいる ★N薄め（父・父父や、繁殖牝馬側の父・母父など）も、
+ *   その馬の母を作る工程を診断する。その馬の 16 マスを画面から切り出して
+ *   （sliceSireBoard）、左上の種牡馬と同じやり方で母系を辿る。
+ * - 画面は 5 代までなので、深いマスの ★N薄め は母系の浅いところしか見えない。
+ *   見えている深さまでを工程にする。
  */
 (function (window) {
   window.Dabimas = window.Dabimas || {};
@@ -144,7 +151,8 @@
     return null;
   }
 
-  function detectChainPlan(selected, resolver, sideOffset, minDepth) {
+  // maxDepth を渡すと、基礎繁殖牝馬をそれより深くしない（切り出した浅い血統用）。
+  function detectChainPlan(selected, resolver, sideOffset, minDepth, maxDepth) {
     var baseDepth = settleInheritedMareDepth(
       selected,
       sideOffset,
@@ -161,8 +169,12 @@
     var baseMareRef = walkedBase
       ? walkedBase.ref
       : mareRefAtDepth(selected, baseDepth, sideOffset);
+    if (maxDepth !== undefined && baseDepth > maxDepth) {
+      baseDepth = maxDepth;
+      baseMareRef = mareRefAtDepth(selected, baseDepth, sideOffset);
+    }
     while (
-      baseDepth < MAX_BASE_DEPTH &&
+      baseDepth < (maxDepth !== undefined ? maxDepth : MAX_BASE_DEPTH) &&
       resolver &&
       resolver.parentsOf &&
       baseMareRef &&
@@ -222,6 +234,57 @@
       return null;
     }
     return detectChainPlan(selected, resolver, 0, 1);
+  }
+
+  // 切り出した 16 マスのセル番号を、画面の selected の index に戻す。
+  // index は切り出したマスの selected の index（sliceSireBoard と同じ計算）。
+  function subCellToSelectedIndex(index, sub) {
+    var sideOffset = index < ROWS_PER_SIDE ? 0 : ROWS_PER_SIDE;
+    var cell = index - sideOffset;
+    if (sub === 0) {
+      return index;
+    }
+    var self = splitCell(cell);
+    var parts = splitCell(sub);
+    var mainCell =
+      (1 << (self.g + 1 + parts.g)) + 2 * self.m * (1 << parts.g) + parts.m;
+    return mainCell < ROWS_PER_SIDE ? sideOffset + mainCell : -1;
+  }
+
+  // 血統表の中の ★N薄め（左上の馬と繁殖牝馬そのものは除く）ごとに、その馬を作る
+  // 母系の工程を取り出す（#23）。工程のセル番号は切り出した 16 マス（selected）の
+  // 中のもので、画面の index へは toSelectedIndex で戻す。
+  function detectThinChainPlans(selected, resolver) {
+    var plans = [];
+    if (!Array.isArray(selected)) {
+      return plans;
+    }
+    for (var index = 1; index < ROWS_PER_SIDE * 2; index += 1) {
+      if (index === ROWS_PER_SIDE || !isBuiltStallion(selected[index])) {
+        continue;
+      }
+      var board = sliceSireBoard(selected, index);
+      var visibleDepth = 0;
+      for (var depth = MAX_BASE_DEPTH; depth >= 1; depth -= 1) {
+        if (board[maternalSireCell(depth)]) {
+          visibleDepth = depth;
+          break;
+        }
+      }
+      if (visibleDepth < 1) {
+        continue;
+      }
+      var sub = board.concat(new Array(ROWS_PER_SIDE).fill(null));
+      var plan = detectChainPlan(sub, resolver, 0, 1, visibleDepth);
+      plans.push({
+        cellIndex: index,
+        stallionName: selected[index].name,
+        selected: sub,
+        plan: plan,
+        toSelectedIndex: subCellToSelectedIndex.bind(null, index),
+      });
+    }
+    return plans;
   }
 
   // 血統を組み立てるときの牡牝。血統表のマスから取り出した馬は、マスを組み立てた
@@ -355,6 +418,34 @@
       }
     }
     return board;
+  }
+
+  // 画面から切り出した基礎繁殖牝馬の血統は、5 代の外にはみ出した祖先が空になる。
+  // 父（セル 1）がマスターで分かれば、父の側の空いたマスをその血統で埋める
+  //（例: 父がセクレタリアトなら、ボールドルーラー・ナスルーラ・ネアルコまで入る）。
+  function deepenMareBoardFromSire(board, input) {
+    if (!board || !board[1] || !input.resolveHorse) {
+      return board;
+    }
+    var record = input.resolveHorse(board[1]);
+    if (!record) {
+      return board;
+    }
+    var sireBoard;
+    try {
+      sireBoard = expandHorseBoard(record, input.brosData);
+    } catch (error) {
+      return board;
+    }
+    var result = board.slice();
+    for (var cell = 2; cell < ROWS_PER_SIDE; cell += 1) {
+      var parts = splitCell(cell);
+      var half = 1 << (parts.g - 1);
+      if (parts.m < half && !result[cell]) {
+        result[cell] = sireBoard[half + parts.m] || null;
+      }
+    }
+    return result;
   }
 
   // 工程1枚ぶんの selected（32セル）を作る。
@@ -536,6 +627,36 @@
       };
     }
 
+    // 血統表の中の ★N薄め を作る工程（#23）。危険の見つかった馬だけ結果に載せる。
+    var thinChains = [];
+    detectThinChainPlans(selected, input.resolver).forEach(function (thin) {
+      var thinContext = Object.assign({}, context, {
+        input: Object.assign({}, input, { selected: thin.selected }),
+      });
+      var thinSteps = runChain(
+        thin.plan,
+        thinContext,
+        "plan:thin-" + thin.cellIndex + "-step:"
+      ).map(function (step) {
+        return Object.assign({}, step, { sireIndex: thin.toSelectedIndex(step.sireIndex) });
+      });
+      var summary = buildDiagnosisSummary(thinSteps);
+      if (summary.totalDangerCount === 0) {
+        return;
+      }
+      summary.dangerCellIndexes = summary.dangerCellIndexes.filter(function (index) {
+        return index >= 0;
+      });
+      thinChains.push({
+        cellIndex: thin.cellIndex,
+        stallionName: thin.stallionName,
+        planDepth: thin.plan.planDepth,
+        baseMareName: thin.plan.baseMareName,
+        steps: thinSteps,
+        summary: summary,
+      });
+    });
+
     return {
       status: "completed",
       snapshotHash: createSnapshotHash(selected),
@@ -547,6 +668,8 @@
       summary: buildDiagnosisSummary(steps),
       // 種牡馬側の工程。左上が自分で組んだ種牡馬でなければ null。
       sireSide: sireSide,
+      // 血統表の中の ★N薄め を作る工程のうち、危険のあったもの。
+      thinChains: thinChains,
     };
   }
 
@@ -594,7 +717,10 @@
       // 名前の分からない基礎繁殖牝馬は画面の血統表から切り出す。
       mareBoard =
         plan.baseDepth > 0
-          ? sliceMareBoard(selected, plan.baseDepth, plan.sideOffset)
+          ? deepenMareBoardFromSire(
+              sliceMareBoard(selected, plan.baseDepth, plan.sideOffset),
+              input
+            )
           : copySelectedBroodmareSide(selected);
     }
 
@@ -714,6 +840,7 @@
   window.Dabimas.logic.plan.isPedigreeTableComplete = isPedigreeTableComplete;
   window.Dabimas.logic.plan.detectPlan = detectPlan;
   window.Dabimas.logic.plan.detectSireSidePlan = detectSireSidePlan;
+  window.Dabimas.logic.plan.detectThinChainPlans = detectThinChainPlans;
   window.Dabimas.logic.plan.isBuiltStallion = isBuiltStallion;
   window.Dabimas.logic.plan.expandHorseBoard = expandHorseBoard;
   window.Dabimas.logic.plan.composeVirtualMareBoard = composeVirtualMareBoard;
