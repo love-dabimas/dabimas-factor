@@ -759,3 +759,89 @@ html.dabimas-name-small .exp-mobile-layout .exp-mobile-horse-text {
 .exp-mobile-layout .refined-factor-dialog .selection-info {
   margin-top: 20px;
 }
+
+/* ============================================================
+   iPad の縦向きなど、横幅 600〜959px のスマホ向け画面（#24）
+   ------------------------------------------------------------
+   血統表の行は画面の高さに合わせて伸びるのに、上の集計ヘッダーは iPhone と
+   同じ 18px のままで、ヘッダーだけ詰まって小さく見えていた。この幅のときだけ、
+   ヘッダーの段も画面の高さに合わせて大きくする（上限 26px）。
+   ヘッダーの高さは ui-viewport.js が実際に測ってから残りを 32 行に分けるので、
+   血統表は 1 画面に収まったまま。iPhone（599px 以下）は上の値のまま変えない。
+   ============================================================ */
+@media (min-width: 600px) {
+  .exp-mobile-layout header {
+    --exp-header-row: clamp(18px, 2.3svh, 26px);
+  }
+
+  .exp-mobile-layout header tr.f00 th {
+    font-size: calc(var(--exp-header-row) * 0.62) !important;
+  }
+
+  .exp-mobile-layout header .factorNumCell {
+    height: var(--exp-header-row);
+    font-size: calc(var(--exp-header-row) * 0.6);
+  }
+
+  .exp-mobile-layout header .f00_theory {
+    width: calc(var(--exp-header-row) * 3.4) !important;
+  }
+
+  .exp-mobile-layout header .f00_nitro,
+  .exp-mobile-layout header .f00_inbreed,
+  .exp-mobile-layout header .mobile-nitro-value-row,
+  .exp-mobile-layout header .mobile-cross-value-row,
+  .exp-mobile-layout header .mobile-nitro-value-row td,
+  .exp-mobile-layout header .mobile-cross-value-row td {
+    height: var(--exp-header-row) !important;
+    max-height: var(--exp-header-row) !important;
+  }
+
+  .exp-mobile-layout header .f00_nitro,
+  .exp-mobile-layout header .f00_inbreed {
+    font-size: calc(var(--exp-header-row) * 0.66);
+  }
+
+  .exp-mobile-layout header .f00_nitro span,
+  .exp-mobile-layout header .f00_inbreed span {
+    font-size: calc(var(--exp-header-row) * 0.62);
+  }
+
+  .exp-mobile-layout header .mobile-nitro-rowspan,
+  .exp-mobile-layout header .mobile-cross-rowspan {
+    height: calc(var(--exp-header-row) + 1px) !important;
+    max-height: calc(var(--exp-header-row) + 1px) !important;
+    font-size: calc(var(--exp-header-row) * 0.86) !important;
+  }
+
+  .exp-mobile-layout header .mobile-nitro-rowspan.sire-line-affinity-value {
+    font-size: calc(var(--exp-header-row) * 0.6) !important;
+  }
+
+  .exp-mobile-layout header .mobile-nitro-rowspan.theory-remaining {
+    font-size: calc(var(--exp-header-row) * 0.5) !important;
+  }
+
+  .exp-mobile-layout header .mobile-action-pair {
+    height: calc(var(--exp-header-row) + 1px);
+  }
+
+  .exp-mobile-layout header .table_footer_TH_theory {
+    font-size: calc(var(--exp-header-row) * 0.66);
+  }
+
+  .exp-mobile-layout header .v-icon,
+  .exp-mobile-layout header .mobile-cross-rowspan .v-icon {
+    font-size: calc(var(--exp-header-row) * 0.8) !important;
+  }
+
+  .exp-mobile-layout .exp-mobile-back-button,
+  .exp-mobile-layout header .exp-mobile-back-button .v-icon {
+    height: var(--exp-header-row);
+    line-height: var(--exp-header-row);
+  }
+
+  .exp-mobile-layout header .exp-mobile-back-button .v-icon {
+    font-size: calc(var(--exp-header-row) * 0.9) !important;
+  }
+}
