@@ -10,6 +10,21 @@
   var state = Vue.observable({ ready: false, available: true, only: false, count: 0, version: 0 });
   // 同じ馬への連打を保存順に処理し、失敗時の巻き戻しが後続操作を消さないようにする。
   var pending = new Map();
+  // 手入力の馬が R2・全書の馬に置き換わったときの、以前の ID → 今の ID。
+  var newIds = new Map();
+  function applyNewIds() {
+    var moved = false;
+    newIds.forEach(function (id, oldId) {
+      if (!favoriteIds.has(oldId)) return;
+      favoriteIds.delete(oldId);
+      favoriteIds.add(id);
+      moved = true;
+      // 先に足してから消す。途中で失敗しても、次の起動でやり直せる。
+      Promise.resolve(repo.add(id)).then(function () { return repo.remove(oldId); })
+        .catch(function (error) { console.warn("favorite id update failed", error); });
+    });
+    return moved;
+  }
   function changed() {
     state.count = favoriteIds.size;
     state.version++;
@@ -19,6 +34,7 @@
       favoriteIds = new Set(values[0].map(function (row) { return row.id; }).filter(link.isMasterHorseId));
       state.only = values[1] === true;
       state.available = true;
+      applyNewIds();
       changed();
     }).catch(function (error) {
       state.available = false;
@@ -56,6 +72,10 @@
     has: function (id) { return favoriteIds.has(id); },
     ids: function () { return Array.from(favoriteIds); },
     toggle: toggle,
+    adoptIds: function (map) {
+      newIds = map;
+      if (applyNewIds()) changed();
+    },
     setOnly: setOnly,
     passesFavoritesOnly: function (horse) {
       return !link.isMasterHorseId(horse && horse.id) || favoriteIds.has(horse.id);

@@ -106,7 +106,22 @@
     return text;
   }
 
+  // 手入力の馬が R2・全書の馬に置き換わったとき、メモを今の番号へ移す。
+  // 今の番号に既にメモがあれば、そちらを残す。
+  function adoptNodes(newNodeIds) {
+    var moved = false;
+    newNodeIds.forEach(function (nodeId, oldNodeId) {
+      var memo = state.memos["n:" + oldNodeId];
+      if (!memo || !nodeId || nodeId === oldNodeId) return;
+      if (!state.memos["n:" + nodeId]) Vue.set(state.memos, "n:" + nodeId, memo);
+      Vue.delete(state.memos, "n:" + oldNodeId);
+      moved = true;
+    });
+    if (moved) writeStored();
+  }
+
   window.Dabimas.logic.horses.horseMemo = {
+    adoptNodes: adoptNodes,
     MAX_LENGTH: MAX_LENGTH,
     state: state,
     memoTargetOf: memoTargetOf,

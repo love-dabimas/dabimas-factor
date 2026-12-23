@@ -1,0 +1,14 @@
+{
+  "note": "R2 に載る前の種牡馬の手入力。馬名と因名が同じ馬が R2 か全書から届けばそちらに置き換わる。行と id は置き換わった後も消さない（保存データの引き継ぎに使う）",
+  "stallions": [
+    {"id": "s900001", "name": "オルフェーヴル", "subName": "巌瑚", "pedigreeId": "0001090360", "factors": ["強", "長", "短"], "rare": 5, "abilityType": "normal", "categoryIcon": "12"},
+    {"id": "s900002", "name": "テイエムオペラオー", "subName": "翔燕", "pedigreeId": "0000302080", "factors": ["走", "長", "速"], "rare": 5, "abilityType": "focused", "categoryIcon": "12"},
+    {"id": "s900003", "name": "ブルタカチホ", "subName": "燕闘", "pedigreeId": "0000008287", "factors": ["長", "底", "速"], "rare": 5, "abilityType": "normal", "categoryIcon": "12"},
+    {"id": "s900004", "name": "ハイペリオン", "subName": "巌漸", "pedigreeId": "0000338878", "factors": ["強", "底", "速"], "rare": 5, "abilityType": "normal", "categoryIcon": "12"},
+    {"id": "s900005", "name": "ネイエフ", "subName": "央天", "pedigreeId": "0000714371", "factors": ["中", "速", "速"], "rare": 5, "abilityType": "focused", "categoryIcon": "12"},
+    {"id": "s900006", "name": "イクイノックス", "subName": "巌燕", "pedigreeId": "0001309176", "factors": ["強", "長", "速"], "rare": 5, "abilityType": "focused", "categoryIcon": "12"},
+    {"id": "s900007", "name": "シルバーバック", "subName": "霆瑚", "pedigreeId": "0000336432", "factors": ["雷", "長", "短"], "rare": 5, "abilityType": "normal", "categoryIcon": "12"},
+    {"id": "s900008", "name": "チャイナロック", "subName": "天煌", "pedigreeId": "0000333224", "factors": ["長", "速", "速"], "rare": 5, "abilityType": "normal", "categoryIcon": "12"},
+    {"id": "s900009", "name": "ノーザンテースト", "subName": "暁煌", "pedigreeId": "0000333544", "factors": ["中", "走", "長"], "rare": 5, "abilityType": "double", "categoryIcon": "12"}
+  ]
+}

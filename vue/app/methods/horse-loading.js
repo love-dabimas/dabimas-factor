@@ -134,7 +134,30 @@
             sonId: typeof horse.sonId === "number" ? horse.sonId : null,
             factors: Array.isArray(horse.factors) ? horse.factors : ["", "", ""],
             source: "base",
+            // 手入力で先に出していた馬が、R2・全書の馬に置き換わったときの以前の番号。
+            replaces: horse.replaces || null,
           };
+        },
+        // 以前の番号で保存されたエディット種牡馬・お気に入り・メモを、置き換わった
+        // 後の馬へ付け替える。馬の一覧とエディット種牡馬のどちらが先に届いてもよい。
+        adoptReplacedHorses() {
+          const replaced = (this.horsesBase || []).filter((horse) => horse.replaces);
+          if (!replaced.length) return;
+          const newIds = new Map(replaced.map((horse) => [horse.replaces.id, horse.id]));
+          if ((this.editStallions || []).some((record) => newIds.has(record.baseHorseId))) {
+            this.editStallions = this.editStallions.map((record) =>
+              newIds.has(record.baseHorseId)
+                ? { ...record, baseHorseId: newIds.get(record.baseHorseId) }
+                : record
+            );
+          }
+          if (window.Dabimas.favorites) window.Dabimas.favorites.adoptIds(newIds);
+          const horseMemo = window.Dabimas.logic.horses && window.Dabimas.logic.horses.horseMemo;
+          if (horseMemo) {
+            horseMemo.adoptNodes(
+              new Map(replaced.map((horse) => [horse.replaces.nodeId, horse.nodeId]))
+            );
+          }
         },
         // 馬リスト（horsesBase / horses / stallions / broodmares 等）を作る共通処理。
         buildHorseLists(horsesList) {
@@ -150,6 +173,7 @@
           this.broodmaresBase = Object.freeze(
             selectableHorses.filter((horse) => horse.sex === "1")
           );
+          this.adoptReplacedHorses();
           this.refreshCandidateLists();
           // horsesBase はリアクティブでないので、identityResolver を作り直させる。
           this.identityResolverVersion += 1;
@@ -312,6 +336,7 @@
             .loadAll()
             .then((records) => {
               this.editStallions = records || [];
+              this.adoptReplacedHorses();
               return this.editStallions;
             })
             .catch((error) => {

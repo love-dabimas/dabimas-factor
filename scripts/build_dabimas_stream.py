@@ -850,6 +850,9 @@ def entry_to_summary(entry: dict, detail_chunk: int) -> dict:
             summary['gameId'] = entry['gameId']
         summary["nodeId"] = entry["nodeId"]
         summary["pedigreeId"] = entry["pedigreeId"]
+    # 手入力から置き換わった馬。画面が古い ID を今の馬へ読み替えるのに使う。
+    if entry.get("replaces"):
+        summary["replaces"] = entry["replaces"]
     return summary
 
 
@@ -1004,9 +1007,11 @@ def _load_game_update(args):
             raise ValueError('--previous-json-dir has no horses')
     elif args.mode == 'daily':
         raise ValueError('--mode daily requires --previous-json-dir')
-    source = _load_sibling_module('pedigree_master_source').PedigreeMasterSource(bundle.pedigree.master, bundle.pedigree.game)
+    manual = module.load_manual_stallions(Path(args.manual_stallions_file))
+    pedigree_game = module.with_manual_nodes(bundle.pedigree.game, bundle.pedigree.master, manual)
+    source = _load_sibling_module('pedigree_master_source').PedigreeMasterSource(bundle.pedigree.master, pedigree_game)
     return source, module.GameUpdate(bundle, source, previous, args.mode, as_of,
-                                     module.load_exclusions(Path(args.exclusions_file)))
+                                     module.load_exclusions(Path(args.exclusions_file)), manual)
 
 
 def main(argv: Optional[list[str]] = None) -> int:
@@ -1075,6 +1080,7 @@ def main(argv: Optional[list[str]] = None) -> int:
         parser.add_argument(f'--{kind}-master-file')
     parser.add_argument('--allow-mixed-master-versions', action='store_true')
     parser.add_argument('--exclusions-file', default=str(Path(__file__).parent / 'data/game_exclusions.json'))
+    parser.add_argument('--manual-stallions-file', default=str(Path(__file__).parent / 'data/manual_stallions.json'))
     parser.add_argument('--pedigree-mismatch-retries', type=int, default=0)
     parser.add_argument('--pedigree-mismatch-wait', type=float, default=60)
     parser.add_argument('--audit-output')

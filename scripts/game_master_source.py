@@ -7,6 +7,7 @@ from dataclasses import dataclass, field
 from datetime import datetime, timedelta, timezone
 import json
 from pathlib import Path
+import re
 import sys
 import unicodedata
 
@@ -21,6 +22,15 @@ except ModuleNotFoundError:
     spec.loader.exec_module(conversion)
 
 JST = timezone(timedelta(hours=9))
+# 画面が全書の馬と同じ「s＋数字」として扱える形。全書の ID は s＋10桁なので重ならない。
+MANUAL_ID_PATTERN = r's900\d{3}'
+FACTOR_IDS = {short: int(number) for number, short in conversion.FACTOR_SHORT_DICT.items() if short}
+
+
+def normalize_name(value):
+    return unicodedata.normalize('NFKC', str(value or '')).strip('-')
+
+
 STALLION_ID_PREFIX = 'sg'
 BROODMARE_ID_PREFIX = 'bg'
 GRADE_CATEGORY_ICON = {'U': 'sale_08', 'V': 'sale_07', 'W': 'sale_06', 'X': 'sale_05', 'Y': 'sale_09'}
@@ -44,6 +54,57 @@ def is_eligible(start: int | None, as_of: int) -> bool:
 def load_exclusions(path: Path) -> tuple[set[str], set[str]]:
     data = json.loads(path.read_text(encoding='utf-8'))
     return set(map(str, data['game_stallion_ids'])), set(map(str, data['game_broodmare_ids']))
+
+
+def load_manual_stallions(path: Path) -> list[dict]:
+    """R2 に載る前の種牡馬の手入力一覧を読み、書き間違いを弾く。"""
+    rows = json.loads(path.read_text(encoding='utf-8'))['stallions']
+    for row in rows:
+        if not re.fullmatch(MANUAL_ID_PATTERN, row['id']):
+            raise ValueError(f'invalid manual stallion id: {row["id"]}')
+        if len(row['factors']) != 3 or any(f not in FACTOR_IDS for f in row['factors']):
+            raise ValueError(f'invalid manual stallion factors: {row["id"]}')
+    for keys in ([r['id'] for r in rows], [name_key(r) for r in rows]):
+        if len(set(keys)) != len(keys):
+            raise ValueError('duplicate manual stallion')
+    return rows
+
+
+def name_key(entry):
+    """馬名と因名の組。R2・全書の馬と手入力の馬が同じかはこれだけで見る。"""
+    return tuple(unicodedata.normalize('NFKC', entry[k]) for k in ('name', 'subName'))
+
+
+def manual_node_id(row):
+    return f'{row["pedigreeId"]}-{row["id"]}'
+
+
+def _real_node(nodes, row):
+    target = normalize_name(row['subName'])
+    return next((n for n in nodes if n['pedigree_id'] == row['pedigreeId'] and n['node_id'] != manual_node_id(row)
+                 and normalize_name(n.get('normalized_subname') or n.get('subname')) == target), None)
+
+
+def with_manual_nodes(pedigree_game, pedigree_master, rows):
+    """手入力の馬の血統番号を足した血統マスターを返す。元の辞書は変えない。
+
+    R2 に本物の番号が届いた後も、保存データが指す番号として残す。その場合は
+    名前で引けないようにして、全書の馬が本物の番号へ結び付くようにする。
+    """
+    pedigrees = {p['pedigree_id'] for p in pedigree_master['pedigrees']}
+    added = []
+    for row in rows:
+        if row['pedigreeId'] not in pedigrees:
+            print(f'[warn] manual stallion pedigree missing: {row["id"]} {row["name"]}', file=sys.stderr)
+            continue
+        retired = _real_node(pedigree_game['nodes'], row) is not None
+        added.append(dict(node_id=manual_node_id(row), pedigree_id=row['pedigreeId'],
+                          name='' if retired else row['name'], subname=row['subName'],
+                          normalized_subname=None if retired else row['subName'],
+                          variant_code=row['id'], variant_type='named', is_base_equivalent=False,
+                          pedigree_effect_ids=[FACTOR_IDS[f] for f in reversed(row['factors'])],
+                          sub_ability_id=0, active=True))
+    return {**pedigree_game, 'nodes': pedigree_game['nodes'] + added}
 
 
 def split_name(name):
@@ -318,7 +379,7 @@ def insert_in_reading_order(entries, entry):
 
 class GameUpdate:
     """日次の追記と金曜のID引き継ぎ・持ち越しを、監査記録と一緒に扱う。"""
-    def __init__(self, bundle, source, previous, mode, as_of, exclusions):
+    def __init__(self, bundle, source, previous, mode, as_of, exclusions, manual=()):
         self.source, self.previous, self.mode, self.as_of = source, previous, mode, as_of
         self.stallions = StallionMasterSource(bundle.stallion, bundle.ability, source)
         self.mares = BroodmareMasterSource(bundle.broodmare, source) if bundle.broodmare else None
@@ -326,6 +387,8 @@ class GameUpdate:
             self.stallions.fields.set_broodmares(bundle.broodmare['broodmares'])
             self.mares.fields = self.stallions.fields
         self.exclusions = exclusions
+        self.manual = {name_key(r): r for r in manual if source.node(manual_node_id(r))}
+        self.manual_done = set()
         self.hints = build_name_hints(previous)
         reason = ('broodmare master not supplied' if self.mares is None else
                   'broodmare schema lacks verified start dates' if not self.mares.start_dates_available() else None)
@@ -337,7 +400,8 @@ class GameUpdate:
                           dataset_version=source.dataset_version, previous_count=len(previous), output_count=0,
                           added=[], skipped_future={'stallion': [], 'broodmare': []},
                           skipped_duplicate_node=[], excluded=[], adopted_ids=[], carried_sg=[], carried_bg=[],
-                          dropped=[], mares_disabled_reason=reason, ancestor_name_updates=[])
+                          dropped=[], mares_disabled_reason=reason, ancestor_name_updates=[],
+                          manual_added=[], manual_replaced=[])
         self.adopted = set()
         self.id_index = {}
         if mode == 'weekly':
@@ -373,6 +437,13 @@ class GameUpdate:
             appended, entries = entries[tail:], entries[:tail]
             for entry in appended:
                 insert_in_reading_order(entries, entry)
+        for entry in entries:
+            self.link_manual(entry)
+        for entry in self.pending_manual():
+            insert_in_reading_order(entries, entry)
+        # 本物が届いた馬の手入力版は外す（link_manual が印を付けた後に見る）。
+        replaced = {e['replaces']['id'] for e in entries if e.get('replaces')}
+        entries = [e for e in entries if e['id'] not in replaced]
         known = {e['nodeId'] for e in entries if e.get('nodeId')}
         for kind, source, excluded in [('stallion', self.stallions, self.exclusions[0]),
                                        ('broodmare', self.mares, self.exclusions[1])]:
@@ -391,6 +462,63 @@ class GameUpdate:
                                                subName=entry['subName'], game_id=game_id, display_start_at=start))
         return entries
 
+    def manual_record(self, row):
+        """手入力の馬と馬名・因名が同じ R2 の馬。公開済みの馬なので開始日は見ない。"""
+        records = [r for r in self.stallions.records.values()
+                   if r['active'] and str(r['game_stallion_id']) not in self.exclusions[0]
+                   and name_key(dict(zip(('name', 'subName'), split_name(r['name'])))) == name_key(row)]
+        return min(records, key=lambda r: int(r['game_stallion_id']), default=None)
+
+    def link_manual(self, entry):
+        """手入力の馬に当たる行へ印を付ける。R2・全書の行なら手入力版と置き換わる。"""
+        row = self.manual.get(name_key(entry)) if entry['sex'] == '0' else None
+        if row is None or name_key(entry) in self.manual_done:
+            return
+        if entry['id'] == row['id']:
+            return  # 手入力版。本物が届いていないかは pending_manual で見る。
+        self.manual_done.add(name_key(entry))
+        node = _real_node(self.source.nodes_of(row['pedigreeId']), row)
+        if node and entry.get('nodeId') == manual_node_id(row):
+            entry['nodeId'] = node['node_id']
+            self.rebuild(entry)
+        self.mark_replaced(entry, row)
+
+    def mark_replaced(self, entry, row):
+        first = any(e['id'] == row['id'] for e in self.previous)
+        entry['replaces'] = dict(id=row['id'], nodeId=manual_node_id(row))
+        if first:
+            differs = entry['factors'] != row['factors']
+            self.audit['manual_replaced'].append(dict(old=row['id'], new=entry['id'], name=row['name'],
+                subName=row['subName'], old_factors=row['factors'], new_factors=entry['factors']))
+            if differs:
+                print(f'[warn] manual factors differ: {row["name"]}-{row["subName"]}- '
+                      f'{row["factors"]} -> {entry["factors"]}', file=sys.stderr)
+
+    def pending_manual(self):
+        """まだ出力に無い手入力の馬を返す。R2 にあれば R2 の内容で作る。"""
+        result = []
+        previous = {e['id']: e for e in self.previous}
+        for key, row in self.manual.items():
+            if key in self.manual_done:
+                continue
+            record = self.manual_record(row)
+            if record:
+                entry = self.stallions.build_entry(record, self.hints)
+                self.mark_replaced(entry, row)
+            elif self.mode == 'daily' and row['id'] in previous:
+                continue  # 前回の手入力版がそのまま並んでいる。
+            else:
+                fields = self.stallions.fields
+                entry = fields.entry(dict(node_id=manual_node_id(row), pedigree_id=row['pedigreeId']),
+                                     identifier=row['id'], name=row['name'], subname=row['subName'], sex='0',
+                                     rare=row['rare'], ability=row['abilityType'], nature='',
+                                     category=row['categoryIcon'], factors=list(row['factors']), hints=self.hints)
+                if row['id'] not in previous:
+                    self.audit['manual_added'].append(dict(id=row['id'], name=row['name'], subName=row['subName']))
+            self.manual_done.add(key)
+            result.append(entry)
+        return result
+
     def weekly_entry(self, entry):
         self.rebuild(entry)
         identifier = self.id_index.get(self.match_key(entry))
@@ -399,6 +527,7 @@ class GameUpdate:
             entry['id'] = identifier
             self.stallions.fields.attach_game_id(entry)
             self.adopted.add(identifier)
+        self.link_manual(entry)
 
     def carried_entries(self):
         result = []
@@ -413,14 +542,16 @@ class GameUpdate:
             if is_mare and not self.mares_enabled:
                 entry = old
             elif (record is not None and record['active'] and identifier[2:] not in excluded
-                  and is_eligible(source.start_epoch(record), self.as_of)):
+                  and (is_eligible(source.start_epoch(record), self.as_of) or old.get('replaces'))):
                 entry = source.build_entry(record, self.hints)
             else:
                 self.audit['dropped'].append(dict(id=identifier, reason='missing, inactive, future or excluded'))
                 continue
+            if not is_mare:
+                self.link_manual(entry)
             result.append(entry)
             self.audit['carried_bg' if is_mare else 'carried_sg'].append(identifier)
-        return result
+        return result + self.pending_manual()
 
     def pedigree_ids(self, entries):
         touched = set()
@@ -437,4 +568,4 @@ class GameUpdate:
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text(json.dumps(self.audit, ensure_ascii=False, indent=2) + '\n', encoding='utf-8', newline='\n')
         print(f'mode={self.mode} as_of={self.audit["as_of_jst"]} ' + ' '.join(
-            f'{key}={len(self.audit[key])}' for key in ('added', 'carried_sg', 'carried_bg', 'adopted_ids')))
+            f'{key}={len(self.audit[key])}' for key in ('added', 'carried_sg', 'carried_bg', 'adopted_ids', 'manual_added', 'manual_replaced')))
