@@ -195,7 +195,7 @@
                     >{{ badge.text }}</span>
                   </span>
                   <span class="exp-option-label exp-mobile-option-name">
-                    {{ getHorseListText(horse) }}
+                    {{ getHorseListText(horse) }}<span v-if="releaseLabel(horse)" class="exp-option-release">{{ releaseLabel(horse) }}</span>
                   </span>
                   <span
                     v-for="(factor, factorIndex) in getHorseFactorBadges(horse)"
@@ -409,6 +409,9 @@
       },
       getHorseBadges(horse) {
         return window.Dabimas.logic.horses.getHorseBadges(horse);
+      },
+      releaseLabel(horse) {
+        return window.Dabimas.logic.horses.getReleaseLabel(horse);
       },
       getHorseNameText(horse) {
         return window.Dabimas.logic.horses.getHorseNameText(horse);

@@ -24,7 +24,7 @@ def setup(previous=(), mode='daily', r2=False, future=False, factors=(2, 4, 13))
     stallion['header_badge'] = {'asset_key': 'list_icn_cat_12.png'}
     pid = stallion['pedigree_id']
     row = dict(id='s900001', name='テスト', subName='巌燕', pedigreeId=pid, factors=['強', '長', '速'],
-               rare=5, abilityType='normal', categoryIcon='12')
+               rare=5, abilityType='normal', categoryIcon='12', releaseDate='2033-05-20')
     if r2:
         docs[1]['nodes'].append(dict(next(n for n in docs[1]['nodes'] if n['pedigree_id'] == pid),
                                      node_id=f'{pid}-77', name='テスト', subname='巌燕', normalized_subname='巌燕',
@@ -50,7 +50,9 @@ def test_added_once_and_stable():
     [entry] = named(entries)
     assert entry['id'] == 's900001' and entry['factors'] == row['factors'] and entry['gameId'] is None
     assert len(first.audit['manual_added']) == 1
+    assert entry.pop('releaseDate') == '2033-05-20'  # 項目が無い前回データにも付け直す
     second, _ = setup(entries)
+    entry['releaseDate'] = '2033-05-20'
     again = second.daily_entries()
     assert again == entries and not second.audit['manual_added']
 
@@ -64,6 +66,7 @@ def test_r2_replaces_even_before_start(future, capsys):
     assert entry['id'] == 'sg777' and entry['nodeId'].endswith('-77') and entry['factors'] == ['強', '長', '短']
     assert entry['replaces'] == {'id': 's900001', 'nodeId': entry['pedigreeId'] + '-s900001'}
     assert update.audit['manual_replaced'][0]['old'] == 's900001'
+    assert entry['releaseDate'] == '2033-05-20'
     assert 'manual factors differ' in capsys.readouterr().err
     assert update.source.node(entry['replaces']['nodeId'])  # 保存データが指す番号は残る
     later, _ = setup(entries, r2=True, future=future, factors=(1, 4, 13))

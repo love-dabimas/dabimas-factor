@@ -23,7 +23,9 @@
   // summary 由来は releaseOrder、full JSON の退避経路は gameId を読む。
   function releaseOrderOf(horse) {
     const value = horse.releaseOrder != null ? horse.releaseOrder : Number(horse.gameId);
-    return Number.isFinite(value) && value > 0 ? value : null;
+    if (Number.isFinite(value) && value > 0) return value;
+    // R2 に載る前に先に出した馬。ゲーム内 ID はまだ無いが、どの仲間よりも新しい。
+    return horse.releaseDate ? Number.MAX_SAFE_INTEGER : null;
   }
 
   // 一覧はよみ順に並んでいる。その並びは崩さず、同じ名前の馬だけを
@@ -136,6 +138,7 @@
             source: "base",
             // 手入力で先に出していた馬が、R2・全書の馬に置き換わったときの以前の番号。
             replaces: horse.replaces || null,
+            releaseDate: horse.releaseDate || null,
           };
         },
         // 以前の番号で保存されたエディット種牡馬・お気に入り・メモを、置き換わった

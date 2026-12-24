@@ -163,7 +163,7 @@
       getHorse(horse) {
         if (!horse?.disabled) {
           const text = this.getHorseNameText(horse);
-          return text + this.getFactor(horse.factors);
+          return text + window.Dabimas.logic.horses.getReleaseLabel(horse) + this.getFactor(horse.factors);
         }
       },
       getFactor(factors) {

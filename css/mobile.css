@@ -667,6 +667,12 @@ html.dabimas-name-small .exp-mobile-layout .exp-mobile-horse-text {
   background: #edf4fb;
 }
 
+/* 公開前の馬に添えるリリース日。因子が次の行へ落ちないよう小さくする。 */
+.exp-option-release {
+  margin-left: 2px;
+  font-size: 0.72em;
+}
+
 .exp-mobile-option-name {
   font-size: 14px;
   color: #1c2832;

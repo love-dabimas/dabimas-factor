@@ -853,6 +853,9 @@ def entry_to_summary(entry: dict, detail_chunk: int) -> dict:
     # 手入力から置き換わった馬。画面が古い ID を今の馬へ読み替えるのに使う。
     if entry.get("replaces"):
         summary["replaces"] = entry["replaces"]
+    # 公開前の馬に、画面でリリース日を添えるのに使う（馬名には含めない）。
+    if entry.get("releaseDate"):
+        summary["releaseDate"] = entry["releaseDate"]
     return summary
 
 

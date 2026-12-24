@@ -220,6 +220,17 @@
     return [name, horse.subName || ""].filter(Boolean).join("");
   }
 
+  // 公開前の馬に添えるリリース日「(1/1)」。日本時間のその日の 0:00 を過ぎたら空にする。
+  // 馬名はクロス判定・保存データの照合・R2 との突き合わせに使うので、馬名には混ぜず、
+  // 馬を選ぶ一覧だけがこれを並べて出す。
+  function getReleaseLabel(horse, now) {
+    var match = /^(\d{4})-(\d{2})-(\d{2})$/.exec((horse && horse.releaseDate) || "");
+    if (!match || (now || Date.now()) >= Date.parse(match[0] + "T00:00:00+09:00")) {
+      return "";
+    }
+    return "(" + Number(match[2]) + "/" + Number(match[3]) + ")";
+  }
+
   // 画面に表示する馬名（種別タグ＋名前＋補足）を組み立てる。
   // options.hideEditTag を立てるとエディット種牡馬の [E] を省く。
   // 候補リストのように行頭へ E バッジを別途出す場所で、同じ情報が
@@ -318,6 +329,7 @@
   window.Dabimas.logic.horses.isSavedHorse = isSavedHorse;
   window.Dabimas.logic.horses.getHorseBadges = getHorseBadges;
   window.Dabimas.logic.horses.getHorseNameText = getHorseNameText;
+  window.Dabimas.logic.horses.getReleaseLabel = getReleaseLabel;
   window.Dabimas.logic.horses.getHorseBaseText = getHorseBaseText;
   window.Dabimas.logic.horses.getHorseSearchIndexText = getHorseSearchIndexText;
   window.Dabimas.logic.horses.getHorseFactorBadges = getHorseFactorBadges;

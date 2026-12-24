@@ -64,6 +64,7 @@ def load_manual_stallions(path: Path) -> list[dict]:
             raise ValueError(f'invalid manual stallion id: {row["id"]}')
         if len(row['factors']) != 3 or any(f not in FACTOR_IDS for f in row['factors']):
             raise ValueError(f'invalid manual stallion factors: {row["id"]}')
+        datetime.strptime(row['releaseDate'], '%Y-%m-%d')
     for keys in ([r['id'] for r in rows], [name_key(r) for r in rows]):
         if len(set(keys)) != len(keys):
             raise ValueError('duplicate manual stallion')
@@ -474,6 +475,7 @@ class GameUpdate:
         row = self.manual.get(name_key(entry)) if entry['sex'] == '0' else None
         if row is None or name_key(entry) in self.manual_done:
             return
+        entry['releaseDate'] = row['releaseDate']
         if entry['id'] == row['id']:
             return  # 手入力版。本物が届いていないかは pending_manual で見る。
         self.manual_done.add(name_key(entry))
@@ -515,6 +517,7 @@ class GameUpdate:
                                      category=row['categoryIcon'], factors=list(row['factors']), hints=self.hints)
                 if row['id'] not in previous:
                     self.audit['manual_added'].append(dict(id=row['id'], name=row['name'], subName=row['subName']))
+            entry['releaseDate'] = row['releaseDate']
             self.manual_done.add(key)
             result.append(entry)
         return result
