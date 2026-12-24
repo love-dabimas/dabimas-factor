@@ -18,8 +18,8 @@ const options = {
 };
 const initial = plain(A);
 let captured=[];
-window.Dabimas.logic.inbreed.judgeInbreed=(cells,rules,nodes,r)=>{
-  const result=judge(cells,rules,nodes,r);
+window.Dabimas.logic.inbreed.judgeInbreed=(cells,nodes,r)=>{
+  const result=judge(cells,nodes,r);
   captured.push({cells:plain(cells),result:plain(result),parents:plain(r.parentsOf(cells[16].identityRef))});
   return result;
 };
@@ -30,7 +30,7 @@ const virtual=captured[1];
 assert.deepEqual(virtual.cells[16].identityRef,{kind:'custom',id:'plan:step:1'});
 assert.equal(virtual.cells[16].sexKind,'female');
 assert.deepEqual(virtual.parents,plain({father:A.fatherRef,mother:A.motherRef}));
-const screen=judge(board(teio,A),[],table,resolver);
+const screen=judge(board(teio,A),table,resolver);
 const summary=result=>({dangerous:result.dangerous,crosses:result.crosses.map(c=>({node:c.representativeNodeId,blood:c.bloodVolume,generations:c.generations}))});
 assert.deepEqual(summary(virtual.result),plain(summary(screen)));
 assert.equal(virtual.result.crosses[0].bloodVolume,75000);
@@ -47,6 +47,9 @@ assert.deepEqual(plain(A),initial); assert.equal(resolver.parentsOf(virtual.cell
 const single={...options,selected:board(teio,luna)};
 // sireSubName は工程の見出しで同じ馬の別の版を見分けるために後から足した項目。判定結果ではないので比べない。
 const withoutSubName=steps=>plain(steps).map(({sireSubName,...rest})=>rest);
-assert.deepEqual(withoutSubName(currentDiagnosis(single).steps),plain(oldDiagnosis(single).steps));
+const currentSteps=withoutSubName(currentDiagnosis(single).steps);
+// 以前の工程診断は、判定の 2 番目に例外ルールを渡していた（#28 で廃止）。
+window.Dabimas.logic.inbreed.judgeInbreed=(cells,rules,nodes,r)=>judge(cells,nodes,r);
+assert.deepEqual(currentSteps,plain(oldDiagnosis(single).steps));
 window.Dabimas.logic.inbreed.judgeInbreed=judge;
 console.log('OK: plan B01 parity (75000/danger), deterministic refs/results, no persistent mutations, single-step output unchanged');

@@ -36,7 +36,7 @@ for (const mode of [1, 2, 3]) {
     selected[30] = {...selected[12],index:30};
     selected[26] = {...selected[14],index:26};
   }
-  const result = judge(selected, [], table, resolver), cross = rudolf(result);
+  const result = judge(selected, table, resolver), cross = rudolf(result);
   assert.ok(cross, 'report ' + mode);
   assert.equal(cross.bloodVolume, mode === 3 ? 28125 : 50000);
   assert.deepEqual(plain(result.inbreedColorIndexes), mode === 3 ? [1,12,30,14,26] : [1]);
@@ -48,19 +48,19 @@ for (const mode of [1, 2, 3]) {
 }
 // Root inference, and inference at an unknown male ancestor with the same parents.
 const rootBoard = board(teio, unknown); place(rootBoard,1,1,partholon); place(rootBoard,1,3,luna);
-assert.equal(rudolf(judge(rootBoard,[],table,resolver)).bloodVolume,75000);
+assert.equal(rudolf(judge(rootBoard,table,resolver)).bloodVolume,75000);
 const dummyBoard = board(teio,unknown);
 place(dummyBoard,1,1,partholon); place(dummyBoard,1,2,partholon); place(dummyBoard,1,5,luna);
 dummyBoard[17] = {name:'★1薄めパーソロン', index:17, factors:['','','']};
-assert.equal(rudolf(judge(dummyBoard,[],table,resolver)).bloodVolume,50000);
+assert.equal(rudolf(judge(dummyBoard,table,resolver)).bloodVolume,50000);
 assert.equal(pedigree.createIdentityRef(dummyBoard[17]).kind,'unknown');
 const implied = {kind:'implied',fatherRef:A.fatherRef,motherRef:A.motherRef};
 for(const key of ['identityKey','crossHorseKey','parentComparisonKey']) assert.equal(resolver[key](implied),null);
 // One diagnostic per invocation, only for the missing fourth argument.
 let warnings=0; const originalWarn=console.warn; console.warn=()=>warnings++;
 try {
-  assert.equal(judge(rootBoard,[],table,null).crosses.length,0); assert.equal(warnings,1);
-  judge(rootBoard,[],null,null); judge(rootBoard,[],table,resolver); assert.equal(warnings,1);
+  assert.equal(judge(rootBoard,table,null).crosses.length,0); assert.equal(warnings,1);
+  judge(rootBoard,null,null); judge(rootBoard,table,resolver); assert.equal(warnings,1);
 } finally {console.warn=originalWarn;}
 console.log('OK: reports 1–3, root and male-line implied, resolver keys, missing-resolver warnings');
 module.exports = { find, place, board, A, B, resolver, teio, partholon, luna, iron };

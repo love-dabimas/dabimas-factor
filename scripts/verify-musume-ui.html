@@ -23,7 +23,7 @@
     await until(() => frame.contentWindow.__debugAppInstance && frame.contentWindow.__debugAppInstance !== old && frame.contentWindow.__debugAppInstance.horsesBase?.length, 'app boot', 40000);
     win = frame.contentWindow; app = win.__debugAppInstance; D = win.Dabimas;
     host = all(app, 'musume-host')[0];
-    await until(() => app.horseSummaryLoaded && app.inbreedExceptions?.length, 'horse data');
+    await until(() => app.horseSummaryLoaded, 'horse data');
     win.addEventListener('error', event => result.errors.push(event.message));
     win.addEventListener('unhandledrejection', event => result.errors.push(String(event.reason)));
     await app.$nextTick();

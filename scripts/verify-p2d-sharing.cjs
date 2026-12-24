@@ -34,7 +34,7 @@ async function main() {
   assert.ok(emitted); assert.equal(restoredSnapshot.get('dabimasFactor'),configData.dabimasFactor);
   const recipientResolver=pedigree.buildIdentityResolver({nodeTable:table,customRecordsById:received,editRecordsById:new Map(savedEdits.map(r=>[r.id,r]))});
   for(const record of bundle.customHorses) assert.deepEqual(plain(recipientResolver.parentsOf(record.identityRef)),plain(pedigree.buildIdentityResolver({nodeTable:table,customRecordsById:records}).parentsOf(record.identityRef)));
-  assert.deepEqual(plain(judge(selected,[],table,recipientResolver)),plain(judge(selected,[],table,pedigree.buildIdentityResolver({nodeTable:table,customRecordsById:records,editRecordsById:new Map([[edit.id,edit]])}))));
+  assert.deepEqual(plain(judge(selected,table,recipientResolver)),plain(judge(selected,table,pedigree.buildIdentityResolver({nodeTable:table,customRecordsById:records,editRecordsById:new Map([[edit.id,edit]])}))));
   assert.equal(recipientResolver.parentsOf({kind:'custom',id:'missing',name:A.name}),null);
   // The restored UI must load both registries before judging the snapshot.
   run('vue/app/methods/combination.js');

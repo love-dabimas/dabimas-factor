@@ -36,7 +36,7 @@ caseA[17] = { ...rudolf, index: 17 }; // F
 caseA[10] = { ...luna, index: 10 };
 caseA[28] = { ...luna, index: 28 };
 const resultA = window.Dabimas.logic.inbreed.judgeInbreed(
-  caseA, [], table, resolverFor());
+  caseA, table, resolverFor());
 const crossA = rudolfCross(resultA);
 assert.ok(crossA, 'case A must detect the implied full sibling');
 assert.equal(crossA.bloodVolume, 37500);
@@ -63,7 +63,7 @@ const caseB = Array(32).fill(null);
 caseB[14] = { ...record.descendants[0], index: 14 }; // MMFF
 caseB[17] = { ...rudolf, index: 17 }; // F
 const resultB = window.Dabimas.logic.inbreed.judgeInbreed(
-  caseB, [], table, resolverFor(new Map([[record.id, record]])));
+  caseB, table, resolverFor(new Map([[record.id, record]])));
 const crossB = rudolfCross(resultB);
 assert.ok(crossB, 'case B must retain the implied full sibling after saving');
 assert.equal(crossB.bloodVolume, 28125);

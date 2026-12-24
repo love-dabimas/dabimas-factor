@@ -5,7 +5,7 @@
  *   してまとめる。
  * - created: rowConfigs / rowConfigsBloodmare を Object.freeze で
  *   非リアクティブに設定し、ボタンサイズ（size）を決める。
- * - mounted: 起動シーケンス（loadInbreedExceptions→c1→c2→c3）の開始、
+ * - mounted: 起動シーケンス（c1→c2→c3）の開始、
  *   初期ローダを隠すタイミング制御、リサイズ/向き変更イベントの登録。
  * - beforeDestroy: mounted で登録したイベントリスナ・タイマーの後始末。
  *
@@ -66,13 +66,7 @@
             this.nicksReady = true;
           }
 
-          // インブリード例外ルールの読み込み（loadInbreedExceptions）と血統データの
-          // 読み込み（c1 → dbinitializer の summary fetch）は互いに依存しないため、
-          // 直列 then ではなく並行に開始する（起動時のネットワーク待ちを縮める）。
-          // 復元処理（c4 内の dispInbreed）だけが例外ルールを使うため、その待ち合わせは
-          // dbinitializer 内部（readyPromise）で行う。
-          const inbreedExceptionsPromise = this.loadInbreedExceptions();
-          const dataReadyPromise = this.c1(inbreedExceptionsPromise);
+          const dataReadyPromise = this.c1();
           // c2 / c3 は取得済みデータに依存しないため、復元処理の完了を待たず実行する
           // （従来どおりの速さで画面サイズ・CSS初期設定を終わらせる）。
           Promise.resolve()

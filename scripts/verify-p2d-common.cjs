@@ -30,7 +30,6 @@ for (const file of fs.readdirSync('json/dabimasFactor-details')) {
 }
 const horses = json('json/dabimasFactor.summary.json').horseLists.map(h => ({ ...h, ...details.get(h.id) }));
 const bros = json('json/brosData.json').brosData;
-const exceptions = json('json/inbreed-exceptions.json');
 function board(sire, dam, builder = pedigree.setDataForPedigree) {
   uuid = 0;
   return [...builder('0', 0, sire, bros), ...builder('1', 0, dam, bros)].map((cell, index) => cell ? { ...cell, index } : null);
@@ -38,4 +37,4 @@ function board(sire, dam, builder = pedigree.setDataForPedigree) {
 const plain = value => JSON.parse(JSON.stringify(value));
 const added = new Set(['identityRef','sexKind','placeholderMareRef','mareRefs','ref','fatherRef','motherRef','pedigreeSchemaVersion']);
 const withoutRefs = value => JSON.parse(JSON.stringify(value, (key, item) => added.has(key) ? undefined : item));
-module.exports = { assert, fs, run, read, context, window, base, horses, bros, pedigree, table, exceptions, board, plain, withoutRefs, oldBuilder, oldSave, oldJudge, judge: window.Dabimas.logic.inbreed.judgeInbreed };
+module.exports = { assert, fs, run, read, context, window, base, horses, bros, pedigree, table, board, plain, withoutRefs, oldBuilder, oldSave, oldJudge, judge: window.Dabimas.logic.inbreed.judgeInbreed };

@@ -2,10 +2,8 @@
  * このファイルの役割:
  * - 起動シーケンス（c1〜c4、mounted から順に呼ばれる初期化ステップ）と、
  *   localStorage からの復元（restoreInputData）、全リセット（initializer）、
- *   子系統トグル（handleClick）、血統表からホームへ戻る（goHomeFromCategory）、
- *   インブリード例外ルールの読み込みラッパ
- *   （loadInbreedExceptions、fetch本体は
- *   vue/logic/inbreed/inbreed-exceptions.js）をまとめる。
+ *   子系統トグル（handleClick）、血統表からホームへ戻る（goHomeFromCategory）を
+ *   まとめる。
  *
  * このファイルに置かない処理:
  * - 血統計算そのもの、インブリード判定そのもの。
@@ -28,24 +26,9 @@
   var DESCENDANT_SLOTS = window.Dabimas.logic.pedigree.DESCENDANT_SLOTS;
 
   Object.assign(window.Dabimas.app.methods, {
-        // インブリード例外ルールを読み込む
-        loadInbreedExceptions: function () {
-          // fetch本体は vue/logic/inbreed/inbreed-exceptions.js に外部化済み。
-          return window.Dabimas.logic.inbreed.loadInbreedExceptions()
-            .then(data => {
-              this.inbreedExceptions = data;
-              console.log('Loaded inbreed exceptions:', this.inbreedExceptions);
-            })
-            .catch(error => {
-              console.error('Error loading inbreed-exceptions.json:', error);
-              this.inbreedExceptions = [];
-            });
-        },
-        c1: function (readyPromise) {
+        c1: function () {
           // dbinitializer が返す Promise（summary 読み込み→復元処理まで）をそのまま返す。
-          // readyPromise（loadInbreedExceptions の Promise）はそのまま dbinitializer へ渡し、
-          // 復元処理内の dispInbreed が例外ルールの読み込み完了を待てるようにする。
-          return this.dbinitializer(readyPromise);
+          return this.dbinitializer();
         },
         c2: function () {
           return new Promise((resolve, reject) => {

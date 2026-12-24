@@ -22,7 +22,7 @@ assert.ok(teio);
 // A01: only the male is displayed; both occurrences and count remain.
 {
   const selected = blank(); place(selected,0,0,find('0000274883-00')); place(selected,1,0,find('0000262374-00'));
-  const result = judge(selected,[],table,resolver({}));
+  const result = judge(selected,table,resolver({}));
   expect(result,[0],[100000],true);
   assert.equal(result.count,2);
   assert.deepEqual(plain(result.siblingGroups.map(g=>g.map(h=>h.index))),[[0]]);
@@ -31,17 +31,17 @@ assert.ok(teio);
 // Female exact matches remain visible, including a mixed sibling/exact group.
 {
   const selected = blank(); place(selected,0,0,find('0000262374-00')); place(selected,1,0,find('0000262374-00'));
-  const result = judge(selected,[],table,resolver({}));
+  const result = judge(selected,table,resolver({}));
   assert.deepEqual(plain(result.inbreedColorIndexes),[0,16]);
   selected[1]={...find('0000274883-00'),index:1};
-  const mixed=judge(selected,[],table,resolver({}));
+  const mixed=judge(selected,table,resolver({}));
   assert.ok(mixed.inbreedColorIndexes.includes(0) && mixed.inbreedColorIndexes.includes(16));
 }
 // Female-only sibling display is empty without changing the internal cross.
 {
   const selected=blank(); selected[0]=custom('ch_A',0); selected[16]=custom('ch_B',16);
   const parents={fatherRef:master('0000333862-00'),motherRef:master('0000430846-00')};
-  const result=judge(selected,[],table,resolver({ch_A:parents,ch_B:parents}));
+  const result=judge(selected,table,resolver({ch_A:parents,ch_B:parents}));
   assert.deepEqual(plain(result.inbreedColorIndexes),[]);
   assert.equal(result.crosses.length,1); assert.equal(result.crosses[0].bloodVolume,100000);
 }
@@ -53,7 +53,7 @@ for (const [father, colors, volumes, danger] of [
   const selected = blank(); place(selected,0,0,teio); selected[16] = custom('ch_A',16);
   selected[16].mareNodeIds[0] = '0000050973-00'; place(selected,1,1,find(father));
   const r = resolver({ ch_A: { fatherRef: master(father), motherRef: master('0000050973-00') } });
-  const result = judge(selected,[],table,r); expect(result,colors,volumes,danger);
+  const result = judge(selected,table,r); expect(result,colors,volumes,danger);
   if(father.endsWith('-10')) {
     const before=oldJudge(selected,[],table,r);
     console.log(JSON.stringify({case:'B03 classification',beforeSame:before.sameNameGroups.map(g=>g.map(h=>h.index)),beforeSibling:before.siblingGroups.map(g=>g.map(h=>h.index)),afterSame:result.sameNameGroups.map(g=>g.map(h=>h.index)),afterSibling:result.siblingGroups.map(g=>g.map(h=>h.index))}));
@@ -70,16 +70,16 @@ for (const [motherRef, colors, volumes, representative] of [
   const selected = blank(); place(selected,0,0,find('0001151936-00'));
   selected[16] = custom('ch_B',16); place(selected,1,1,find('0000729458-00'));
   const r = resolver({ ch_A: { fatherRef: master('0000333862-00'), motherRef: master('0000274849-00') }, ch_B: { fatherRef: master('0000729458-00'), motherRef } });
-  const result = judge(selected,[],table,r); expect(result,colors,volumes,true); assert.ok(crossFor(result,representative));
+  const result = judge(selected,table,r); expect(result,colors,volumes,true); assert.ok(crossFor(result,representative));
 }
 // E01 and early return: only custom cells, including ancestors without roots.
 for (const [left,right,volume] of [[0,16,100000],[0,17,75000],[4,20,12500]]) {
   const selected = blank(); selected[left] = custom('ch_X',left,'0'); selected[right] = custom('ch_X',right);
   const r = resolver({ ch_X: {} });
-  const result = judge(selected,[],table,r);
+  const result = judge(selected,table,r);
   assert.equal(result.crosses.length,1); assert.equal(result.crosses[0].bloodVolume,volume);
   assert.equal(result.dangerous,volume >= 50000);
-  assert.deepEqual(plain(judge(selected,[],null,r)),plain(oldJudge(selected,[],null,r)));
+  assert.deepEqual(plain(judge(selected,null,r)),plain(oldJudge(selected,[],null,r)));
 }
 // A05: a custom mare occupies the hidden M path, with no master nodeId.
 {
@@ -87,7 +87,7 @@ for (const [left,right,volume] of [[0,16,100000],[0,17,75000],[4,20,12500]]) {
   const mare = { ...find('0000262374-00'), ...custom('ch_A',0), descendants: find('0000262374-00').descendants };
   place(selected,1,3,mare);
   const r = resolver({ ch_A: { fatherRef: master('0000333862-00'), motherRef: master('0000430846-00') } });
-  const result = judge(selected,[],table,r);
+  const result = judge(selected,table,r);
   const cross = crossFor(result,'0000742976-00'); assert.ok(cross);
   assert.equal(cross.bloodVolume,75000); assert.deepEqual(coords(cross),[[0,''],[null,'M']]);
   assert.equal(cross.occurrences[1].nodeId,null); assert.deepEqual(plain(cross.occurrences[1].ref),customRef('ch_A'));
@@ -98,7 +98,7 @@ for (const [left,right,volume] of [[0,16,100000],[0,17,75000],[4,20,12500]]) {
   const selected=blank(); place(selected,0,0,find('0000742976-00'));
   selected[17] = { name:'編集ディープ', index:17, source:'edit', id:'edit_1', nodeId:null, identityRef:{kind:'edit',id:'edit_1'}, factors:['','',''] };
   const r=pedigree.buildIdentityResolver({nodeTable:table,editRecordsById:{edit_1:{baseHorseId:'deep'}},baseHorseNodeIdById:{deep:'0000742976-00'}});
-  const cross=crossFor(judge(selected,[],table,r),'0000742976-00');
+  const cross=crossFor(judge(selected,table,r),'0000742976-00');
   assert.ok(cross); assert.equal(cross.bloodVolume,75000); assert.deepEqual(coords(cross),[[0,''],[17,'F']]);
   assert.equal(r.parentComparisonKey({kind:'edit',id:'edit_1'}),'edit:edit_1');
   assert.equal(r.sameKnownParent({kind:'edit',id:'edit_1'},master('0000742976-00')),false);
@@ -106,16 +106,16 @@ for (const [left,right,volume] of [[0,16,100000],[0,17,75000],[4,20,12500]]) {
 // D07 and unknown parents: equal names/unknown refs do not create crosses.
 for (const make of [i=>({name:'★1薄めナントカ',index:i,factors:['','','']}), i=>custom('ch_'+i,i)]) {
   const selected=blank(); selected[0]=make(0); selected[16]=make(16);
-  const r=resolver({}); assert.equal(judge(selected,[],table,r).crosses.length,0);
-  assert.deepEqual(plain(judge(selected,[],null,r)),plain(oldJudge(selected,[],null,r)));
+  const r=resolver({}); assert.equal(judge(selected,table,r).crosses.length,0);
+  assert.deepEqual(plain(judge(selected,null,r)),plain(oldJudge(selected,[],null,r)));
 }
 // F01: different master variants remain cross-related.
 {
   const selected=blank(); place(selected,0,0,find('0000333257-01')); place(selected,1,1,find('0000333257-10'));
-  const result=judge(selected,[],table,resolver({})); const c=crossFor(result,'0000333257-01');
+  const result=judge(selected,table,resolver({})); const c=crossFor(result,'0000333257-01');
   assert.ok(c); assert.equal(c.bloodVolume,75000); assert.deepEqual(coords(c),[[0,''],[17,'F']]);
   assert.ok(result.sameNameGroups.some(g=>JSON.stringify(g.map(h=>h.index))==='[0,17]'));
   assert.equal(result.siblingGroups.some(g=>g.some(h=>h.index===0 || h.index===17)),false);
-  assert.equal(judge(selected,[],table,null).crosses.length,0);
+  assert.equal(judge(selected,table,null).crosses.length,0);
 }
 console.log('cases OK: B01/B03 C01/C02 E01 custom-only A05 D08 D07 F01; expected colors, blood volumes and occurrences; null resolver and legacy behavior');

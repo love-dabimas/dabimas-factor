@@ -12,11 +12,12 @@ require('./verify-p2d-implied.cjs');
 vm.runInContext(execFileSync('git', ['show', baseline + ':vue/logic/inbreed/inbreed-detector.js'], {encoding:'utf8'}), context);
 const previousJudge = window.Dabimas.logic.inbreed.judgeInbreed;
 let comparisons = 0;
-const compare = (...args) => {
-  const current = currentJudge(...args);
+// 以前の判定は 2 番目に例外ルールを取っていた（#28 で廃止）。
+const compare = (selected, nodeTable, resolver) => {
+  const current = currentJudge(selected, nodeTable, resolver);
   let previous;
   const warn = console.warn;
-  try { console.warn = () => {}; previous = previousJudge(...args); }
+  try { console.warn = () => {}; previous = previousJudge(selected, [], nodeTable, resolver); }
   finally { console.warn = warn; }
   assert.deepEqual(plain(current), plain(previous), 'detector comparison ' + comparisons++);
   return current;

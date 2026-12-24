@@ -64,7 +64,7 @@ async function verifyHost() {
   const mb = board(mare);
   const input = {mareKey:mare.id,damLines:logic.theory.prepareMareLines(mb),mareBoard:mb};
   const host = Object.assign(definition.data(),{$refs:{sheetFrame:{contentWindow:source}},
-    $root:{horsesBase:sires,savedHorseSummaries:[],brosData,inbreedExceptions:options.inbreedExceptions,
+    $root:{horsesBase:sires,savedHorseSummaries:[],brosData,
       identityResolver:options.resolver,$on(){},$off(){},
       ensureHorseDetail:async h=>{fetched.push(h.id);return h;}}});
   context.window.Dabimas.pedigreeNodes = options.nodeTable;
@@ -119,7 +119,7 @@ async function verifyHost() {
     { key: 'SUPER_PERFECT', bit: 2, pending: false }, { key: 'MIRACLE', bit: 4, pending: false }];
   const before = { chips, entries: [['k-0', 1]] };
   const after = logic.musume.refineTheoryMap(before, [{ key: 'k-0', board: sireBoard }], mareBoard,
-    { damLines, inbreedExceptions: [], nodeTable: null, resolver: null });
+    { damLines, nodeTable: null, resolver: null });
   // 理論は 完璧 < 超完璧 < 奇跡 の序列。いちばん強い1つだけを立てる
   // （奇跡の馬が完璧にも数えられて二重に出るのを防ぐ）。
   assert.deepEqual(plain(after.map.entries), [['k-0', 4]], '奇跡のビットだけが立っていない');
@@ -128,7 +128,7 @@ async function verifyHost() {
   // 奇跡でない候補には立てない（軽い判定が誤って立てていたら落とす）。
   const notMiracle = logic.musume.refineTheoryMap({ chips, entries: [['k-0', 1 | 4]] },
     [{ key: 'k-0', board: sireBoard.map((c, i) => (i === 5 ? cell('別の馬', 'Na') : c)) }],
-    mareBoard, { damLines, inbreedExceptions: [], nodeTable: null, resolver: null });
+    mareBoard, { damLines, nodeTable: null, resolver: null });
   assert.deepEqual(plain(notMiracle.map.entries), [['k-0', 1]], '奇跡でない候補のビットが落ちていない');
 }
 

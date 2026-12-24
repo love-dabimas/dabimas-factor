@@ -77,7 +77,6 @@
           }
           if (stepNo === 0) {
             var nextPlan = logic.plan.createAssistPlan({ baseMare: detail, brosData: this.$root.brosData,
-              inbreedExceptions: this.$root.inbreedExceptions,
               nodeTable: window.Dabimas.pedigreeNodes || null, resolver: this.$root.identityResolver || null });
             this.plan = nextPlan;
             this.baseMare = detail;

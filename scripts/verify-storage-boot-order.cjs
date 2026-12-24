@@ -110,9 +110,6 @@ const mountedContext = {
   getStableViewportHeight() {
     return 600;
   },
-  loadInbreedExceptions() {
-    return Promise.resolve();
-  },
   scheduleInitialMobileViewportLayout() {},
 };
 

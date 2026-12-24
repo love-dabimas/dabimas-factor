@@ -18,8 +18,7 @@ const logic = context.window.Dabimas.logic;
 const horses = JSON.parse(read('json/dabimasFactor.json')).horseLists;
 const brosData = JSON.parse(read('json/brosData.json')).brosData;
 const nodeTable = logic.pedigree.buildNodeTable(JSON.parse(read('json/pedigreeNodes.json')));
-const raw = JSON.parse(read('json/inbreed-exceptions.json'));
-const options = {nodeTable, inbreedExceptions: Array.isArray(raw) ? raw : raw.exceptions,
+const options = {nodeTable, 
   resolver: logic.pedigree.buildIdentityResolver({ nodeTable, customRecordsById: new Map(),
     editRecordsById: new Map(), baseHorseNodeIdById: new Map(horses.map(h => [h.id, h.nodeId])) })};
 const board = horse => logic.plan.expandHorseBoard(horse, brosData);
@@ -32,7 +31,7 @@ function verify() {
   const result = logic.plan.diagnoseStep(sb, mb, options);
   const first = performance.now() - start;
   const selected = logic.plan.buildStepSelected(sb, mb);
-  const cross = logic.inbreed.judgeInbreed(selected, options.inbreedExceptions, nodeTable, options.resolver);
+  const cross = logic.inbreed.judgeInbreed(selected, nodeTable, options.resolver);
   const counts = logic.inbreed.buildInbreedFactorCounts(cross.sameNameGroups, cross.siblingGroups, new Array(32).fill(null));
   assert.deepEqual(plain(result.crossFactor), plain(logic.factor.dispFactorCounts(counts.factorCd)));
   assert.equal(result.dangerous, cross.dangerous);

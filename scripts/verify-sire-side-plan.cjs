@@ -5,7 +5,7 @@
 //             その母の母の父 アイスカペイド瑚闘、母母母の父 アイスカペイド1973
 //   繁殖牝馬側 メゾンフォルティー
 const {
-  assert, horses, pedigree, table, plain, run, window, bros, exceptions, board,
+  assert, horses, pedigree, table, plain, run, window, bros, board,
 } = require("./verify-p2d-common.cjs");
 
 for (const file of [
@@ -59,7 +59,6 @@ const diagnose = (selected) =>
     brosData: bros,
     nodeTable: table,
     resolver,
-    inbreedExceptions: exceptions,
     resolveHorse,
     resolveMareByRef: (ref) =>
       ref?.kind === "master" ? byNodeId.get(ref.nodeId) || null : null,
@@ -166,7 +165,6 @@ const bustedResult = plan.diagnoseBreedingPlan({
   brosData: bros,
   nodeTable: table,
   resolver: bustedResolver,
-  inbreedExceptions: exceptions,
   resolveHorse: (entry) => {
     if (!entry) return null;
     const customId = entry.customHorseId || (entry.identityRef?.kind === "custom" && entry.identityRef.id);

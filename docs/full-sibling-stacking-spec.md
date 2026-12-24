@@ -163,7 +163,7 @@ nodeTableがある経路では名前一致へのフォールバックを禁止�
 
 ### 5.2 resolverの受け渡し（確定）
 
-`judgeInbreed(selected, inbreedExceptions, nodeTable, resolver)` とする。resolverは読み取り専用で、nodeTableとcustom・editレコードを包む。セルにはidentityRefと性別を伝播し、父母の解決はresolverで行う。グローバル保存状態を判定関数内から読み取らない。
+`judgeInbreed(selected, nodeTable, resolver)` とする。resolverは読み取り専用で、nodeTableとcustom・editレコードを包む。セルにはidentityRefと性別を伝播し、父母の解決はresolverで行う。グローバル保存状態を判定関数内から読み取らない。
 
 画面側inbreed-ui.jsと工程診断側plan-diagnosis.jsの両呼び出しを変更する。工程で合成する自家製牝馬は一意な一時refと父母を診断用registryへ登録する。board[0]をnullにして牝馬情報を失わないよう、ルートref／牝馬枠を独立して渡す。診断用refは同じ診断内で安定させ、保存済みcustom IDと衝突させない。
 

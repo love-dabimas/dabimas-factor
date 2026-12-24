@@ -1,5 +1,5 @@
 // cache name, cache files
-var CACHE_NAME = 'dabimas-factor-v20261224-02';
+var CACHE_NAME = 'dabimas-factor-v20261224-03';
 var CACHE_PREFIX = 'dabimas-factor-';
 var BASE_PATH = self.location.pathname.replace(/\/service-worker\.js$/, '/');
 var APP_SHELL_URL = BASE_PATH + 'index.html';
@@ -23,7 +23,6 @@ var urlsToCache = [
   // 旧 full JSON は移行期間の fallback として残す（summary 取得失敗時の退避先）。
   BASE_PATH + 'json/dabimasFactor.json',
   BASE_PATH + 'json/brosData.json',
-  BASE_PATH + 'json/inbreed-exceptions.json',
   BASE_PATH + 'data/sire_lines_public.json',
   BASE_PATH + 'assets/nicks.43c73869f1a2.wasm',
   BASE_PATH + 'css/style.css',
@@ -66,7 +65,6 @@ var urlsToCache = [
   BASE_PATH + 'vue/logic/pedigree/pedigree-builder.js',
   BASE_PATH + 'vue/logic/pedigree/board-refs.js',
   BASE_PATH + 'vue/logic/horses/saved-horse-builder.js',
-  BASE_PATH + 'vue/logic/inbreed/inbreed-exceptions.js',
   BASE_PATH + 'vue/logic/inbreed/inbreed-detector.js',
   BASE_PATH + 'vue/logic/inbreed/inbreed-counts.js',
   BASE_PATH + 'vue/logic/plan/plan-diagnosis.js',

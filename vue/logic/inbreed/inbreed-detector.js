@@ -1,8 +1,9 @@
 /**
  * このファイルの役割:
  * - judgeInbreed（クロス＝インブリード判定）を純関数として提供する。
- * - 入力: 選択済み32頭（selected）、例外ルール（inbreedExceptions）、
- *   任意の血統ノードテーブル（nodeTable）。
+ * - 入力: 選択済み32頭（selected）、任意の血統ノードテーブル（nodeTable）。
+ *   同じ馬・全兄妹（父と母が同じ）は血統番号で判定する。馬名ごとの
+ *   個別ルールは持たない（#28）。
  * - 出力: クロス件数と、画面表示に必要な判定結果一式
  *   （sameNameGroups / siblingGroups / sameNameSpecialChecks /
  *   sameNameSpecialChecksByIndex / inbreedColorIndexes）に加え、nodeId ベースの
@@ -13,7 +14,7 @@
  *   それは呼び出し側（root app の judgeInbreed ラッパ）が担当する。
  *
  * 分けている理由:
- * - judgeInbreed は「選択済み32頭 + 例外ルール + 任意のノードテーブル」から
+ * - judgeInbreed は「選択済み32頭 + 任意のノードテーブル」から
  *   「判定結果」を返す変換処理で、Vue のインスタンスに依存しない。
  *   root app から切り離すことで単体で入出力を確認できる
  *   （docs/index-split-completion-plan.md Phase 1）。
@@ -25,7 +26,6 @@
 
   window.Dabimas.logic.inbreed.judgeInbreed = function (
     selected,
-    inbreedExceptions,
     nodeTable,
     resolver
   ) {
@@ -443,152 +443,12 @@
           });
 
           // 祖先除外ロジックを適用
-          const excludedExceptionTargets = new Set();
           const excludedAncestorPairs = new Set();
-          const exceptionExcludedPairs = new Set(); // 例外パターンで除外されたペア（"idx1-idx2"形式）
           const broodmareGroupIndexes = new Set(); // 繫殖牝馬側のindexを記録（filterで使用）
           const recognizedCrosses = [];
           
-          // ===== 例外パターンのクロス判定（通常のクロス判定の前に実行） =====
-          // ヘルパー関数：indexから世代を計算
-          const getGenerationFromIndex = (index) => {
-            if (index === 0 || index === 16) return 1;
-            if (index === 1 || index === 17) return 2;
-            if ((index >= 2 && index <= 3) || (index >= 18 && index <= 19)) return 3;
-            if ((index >= 4 && index <= 7) || (index >= 20 && index <= 23)) return 4;
-            if ((index >= 8 && index <= 15) || (index >= 24 && index <= 31)) return 5;
-            return 0;
-          };
-          
-          // ヘルパー関数：indexから父側/母側を判定
-          const getSideFromIndex = (index) => {
-            return index < 16 ? 'stallion' : 'broodmare';
-          };
-          
-          // ヘルパー関数：世代条件をチェック
-          const checkGenerationCondition = (gen, targetGen, operator) => {
-            switch (operator) {
-              case '<': return gen < targetGen;
-              case '<=': return gen <= targetGen;
-              case '>': return gen > targetGen;
-              case '>=': return gen >= targetGen;
-              case '==': return gen === targetGen;
-              default: return false;
-            }
-          };
-
           const getPairKey = (stallionIndex, broodmareIndex) =>
             `${stallionIndex}-${broodmareIndex}`;
-
-          const exceptionParentChildMap = {
-            0: [1, 100],
-            100: [3, 107],
-            107: [7, 115],
-            115: [15],
-            1: [2, 101],
-            101: [5, 111],
-            111: [11],
-            2: [4, 102],
-            102: [9],
-            3: [6, 103],
-            103: [13],
-            4: [8],
-            5: [10],
-            6: [12],
-            7: [14],
-            16: [17, 200],
-            200: [19, 207],
-            207: [23, 215],
-            215: [31],
-            17: [18, 201],
-            201: [21, 211],
-            211: [27],
-            18: [20, 202],
-            202: [25],
-            19: [22, 203],
-            203: [29],
-            20: [24],
-            21: [26],
-            22: [28],
-            23: [30],
-          };
-
-          const normalizeExceptionBranchPath = (path) => {
-            if (Array.isArray(path)) {
-              return path;
-            }
-            if (typeof path === "string") {
-              return path.split(".").filter((step) => step);
-            }
-            return [];
-          };
-
-          const resolveExceptionBranchRoot = (startIndex, path) => {
-            let currentIndex = startIndex;
-            for (const step of normalizeExceptionBranchPath(path)) {
-              const parents = exceptionParentChildMap[currentIndex];
-              if (!parents) {
-                return null;
-              }
-              if (step === "father" || step === "sire") {
-                currentIndex = parents[0];
-              } else if (step === "mother" || step === "dam") {
-                currentIndex = parents[1];
-              } else {
-                return null;
-              }
-              if (!Number.isInteger(currentIndex)) {
-                return null;
-              }
-            }
-            return currentIndex;
-          };
-
-          const getExceptionBranchAncestors = (startIndex, path) => {
-            const branchRoot = resolveExceptionBranchRoot(startIndex, path);
-            if (!Number.isInteger(branchRoot)) {
-              return new Set();
-            }
-            return getAncestorIndexes(branchRoot);
-          };
-
-          const addExceptionExcludedPairs = (triggerIdx, targetIdx, exception) => {
-            const branchRules = exception.action.excludeAncestorBranches;
-            if (Array.isArray(branchRules) && branchRules.length > 0) {
-              branchRules.forEach((rule) => {
-                const triggerAncestors = getExceptionBranchAncestors(
-                  triggerIdx,
-                  rule.trigger
-                );
-                const targetAncestors = getExceptionBranchAncestors(
-                  targetIdx,
-                  rule.target
-                );
-
-                targetAncestors.forEach((ancestorIdx) => {
-                  excludedExceptionTargets.add(ancestorIdx);
-                });
-                triggerAncestors.forEach((triggerAncestor) => {
-                  targetAncestors.forEach((ancestorIdx) => {
-                    exceptionExcludedPairs.add(getPairKey(triggerAncestor, ancestorIdx));
-                    exceptionExcludedPairs.add(getPairKey(ancestorIdx, triggerAncestor));
-                  });
-                });
-              });
-              return;
-            }
-
-            const triggerAncestors = getAncestorIndexes(triggerIdx);
-            triggerAncestors.add(triggerIdx);
-            const ancestors = getAncestorIndexes(targetIdx);
-            ancestors.forEach((ancestorIdx) => {
-              excludedExceptionTargets.add(ancestorIdx);
-              triggerAncestors.forEach((triggerAncestor) => {
-                exceptionExcludedPairs.add(getPairKey(triggerAncestor, ancestorIdx));
-                exceptionExcludedPairs.add(getPairKey(ancestorIdx, triggerAncestor));
-              });
-            });
-          };
 
           const addExcludedAncestorPairs = (stallionIndexes, broodmareIndexes) => {
             const stallionAncestors = new Set();
@@ -619,119 +479,6 @@
             });
           };
           
-          // 例外パターンのチェック
-          inbreedExceptions.forEach(exception => {
-            // trigger条件のチェック：トリガー馬のindexを検索
-            const triggerHorseIndexes = [];
-            stallionsArray.forEach(horse => {
-              if (horse && horse.name === exception.trigger.horse) {
-                triggerHorseIndexes.push(horse.index);
-              }
-            });
-            broodmaresArray.forEach(horse => {
-              if (horse && horse.name === exception.trigger.horse) {
-                triggerHorseIndexes.push(horse.index);
-              }
-            });
-            
-            // トリガー条件に一致するindexをフィルタ
-            const matchingTriggers = triggerHorseIndexes.filter(idx => {
-              const gen = getGenerationFromIndex(idx);
-              const side = getSideFromIndex(idx);
-              
-              // 世代条件のチェック
-              if (!checkGenerationCondition(gen, exception.trigger.generation, exception.trigger.operator)) {
-                return false;
-              }
-              
-              // side条件のチェック
-              if (exception.trigger.side === 'stallion' && side !== 'stallion') return false;
-              if (exception.trigger.side === 'broodmare' && side !== 'broodmare') return false;
-              // 'either'の場合はどちらでもOK
-              
-              return true;
-            });
-            
-            if (matchingTriggers.length === 0) return;
-            
-            // target馬のチェック
-            matchingTriggers.forEach(triggerIdx => {
-              const triggerSide = getSideFromIndex(triggerIdx);
-              
-              // target側を決定
-              let targetSide;
-              if (exception.target.side === 'opposite') {
-                targetSide = triggerSide === 'stallion' ? 'broodmare' : 'stallion';
-              } else if (exception.target.side === 'same') {
-                targetSide = triggerSide;
-              } else if (exception.target.side === 'either') {
-                targetSide = null; // 両方チェック
-              } else {
-                return;
-              }
-              
-              // target馬のindexを検索
-              const targetIndexes = [];
-              const searchArrays = targetSide === 'stallion' ? [stallionsArray] 
-                                : targetSide === 'broodmare' ? [broodmaresArray]
-                                : [stallionsArray, broodmaresArray];
-              
-              searchArrays.forEach(arr => {
-                arr.forEach(horse => {
-                  if (!horse || horse.name !== exception.target.horse) {
-                    return;
-                  }
-
-                  if (Number.isInteger(exception.target.generation)) {
-                    const targetGen = getGenerationFromIndex(horse.index);
-                    if (!checkGenerationCondition(
-                      targetGen,
-                      exception.target.generation,
-                      exception.target.operator
-                    )) {
-                      return;
-                    }
-                  }
-
-                  targetIndexes.push({index: horse.index, node: horse});
-                });
-              });
-              
-              // 各target馬についてクロス認定
-              targetIndexes.forEach(target => {
-                const targetIdx = target.index;
-                const targetNode = target.node;
-                const targetActualSide = getSideFromIndex(targetIdx);
-                
-                // 除外リストに含まれているかチェック
-                if (excludedExceptionTargets.has(targetIdx)) {
-                  return; // 既に除外されている場合はスキップ
-                }
-                
-                // 例外ターゲットをクロス表示する場合だけrecognizedCrossesに追加
-                if (exception.action.recognizeAsCross !== false) {
-                  const crossData = {
-                    name: `${exception.target.horse}(例外:${exception.name})`,
-                    type: 'exception',
-                    stallionIndex: targetActualSide === 'stallion' ? targetIdx : null,
-                    broodmareIndex: targetActualSide === 'broodmare' ? targetIdx : null,
-                    stallionNode: targetActualSide === 'stallion' ? targetNode : null,
-                    broodmareNode: targetActualSide === 'broodmare' ? targetNode : null,
-                    exceptionId: exception.id,
-                    displayInSameNameGroups: exception.action.displayInSameNameGroups
-                  };
-                  
-                  recognizedCrosses.push(crossData);
-                }
-                
-                // 祖先を除外
-                if (exception.action.excludeAncestors) {
-                  addExceptionExcludedPairs(triggerIdx, targetIdx, exception);
-                }
-              });
-            });
-          });
-          
           for (const cross of crossCandidates) {
             // 繫殖牝馬×種牡馬の全兄妹クロスの場合
             if (cross.type === 'broodmare-stallion-sibling') {
@@ -755,15 +502,10 @@
             }
             
             // 通常のクロス判定（名前一致・fullBrothers一致）
-            // 例外パターンで除外されたペアかチェック
-            const pairKey1 = getPairKey(cross.stallionIndex, cross.broodmareIndex);
-            const pairKey2 = getPairKey(cross.broodmareIndex, cross.stallionIndex);
-            if (exceptionExcludedPairs.has(pairKey1) || exceptionExcludedPairs.has(pairKey2)) {
-              continue; // 例外パターンで除外されたペアなのでスキップ
-            }
-            
             // どちらかのノードが除外リストに含まれているかチェック
-            const isAncestorPairExcluded = excludedAncestorPairs.has(pairKey1);
+            const isAncestorPairExcluded = excludedAncestorPairs.has(
+              getPairKey(cross.stallionIndex, cross.broodmareIndex)
+            );
             
             // 両方とも除外されている場合のみスキップ
             if (isAncestorPairExcluded) {
@@ -1136,14 +878,6 @@
                   // 繫殖牝馬側のindexを含まない場合は通常通り追加
                   sameNameGroupsFinal.push(group);
                 }
-              } else if (cross.type === 'exception') {
-                // 例外パターンのクロス
-                const targetNode = cross.stallionNode || cross.broodmareNode;
-                if (cross.displayInSameNameGroups) {
-                  sameNameGroupsFinal.push([targetNode]);
-                } else {
-                  siblingGroupsFinal.push([targetNode]);
-                }
               } else {
                 siblingGroupsFinal.push(group);
               }
@@ -1486,41 +1220,6 @@
                 return;
               }
 
-              const stallionIndexes = cross.occurrences
-                .filter(
-                  (occurrence) =>
-                    occurrence.side === "stallion" &&
-                    occurrence.index !== null
-                )
-                .map((occurrence) => occurrence.index);
-              const broodmareIndexes = cross.occurrences
-                .filter(
-                  (occurrence) =>
-                    occurrence.side === "broodmare" &&
-                    occurrence.index !== null
-                )
-                .map((occurrence) => occurrence.index);
-              const crossPairs = [];
-              stallionIndexes.forEach((stallionIndex) => {
-                broodmareIndexes.forEach((broodmareIndex) => {
-                  crossPairs.push([stallionIndex, broodmareIndex]);
-                });
-              });
-              const allExcluded =
-                crossPairs.length > 0 &&
-                crossPairs.every(
-                  ([stallionIndex, broodmareIndex]) =>
-                    exceptionExcludedPairs.has(
-                      getPairKey(stallionIndex, broodmareIndex)
-                    ) ||
-                    exceptionExcludedPairs.has(
-                      getPairKey(broodmareIndex, stallionIndex)
-                    )
-                );
-              if (allExcluded) {
-                return;
-              }
-
               // 表示が片側1セルでも、分類は非表示の出現を含む群全体で決める。
               const crossHorseKeys = new Set(
                 cross.occurrences
@@ -1542,24 +1241,6 @@
               addDisplayGroup(displayNodes, sameHorse);
             });
 
-            recognizedCrosses
-              .filter((cross) => cross.type === "exception")
-              .forEach((cross) => {
-                const targetNode = cross.stallionNode || cross.broodmareNode;
-                if (!Number.isInteger(targetNode?.index)) {
-                  return;
-                }
-                const legacyGroups = cross.displayInSameNameGroups
-                  ? sameNameGroupsFinalFiltered
-                  : siblingGroupsFinalGrouped;
-                const legacyGroup = legacyGroups.find((group) =>
-                  group.some((node) => node?.index === targetNode.index)
-                );
-                addDisplayGroup(
-                  legacyGroup || [targetNode],
-                  cross.displayInSameNameGroups
-                );
-              });
           }
 
           // インブリード発生数と各種判定結果をまとめて返す

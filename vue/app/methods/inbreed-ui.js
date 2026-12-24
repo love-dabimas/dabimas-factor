@@ -103,7 +103,6 @@
           // 逐語移動した純関数（vue/logic/inbreed/inbreed-detector.js）を呼ぶ。
           const result = window.Dabimas.logic.inbreed.judgeInbreed(
             this.selected,
-            this.inbreedExceptions,
             window.Dabimas.pedigreeNodes || null,
             this.identityResolver
           );

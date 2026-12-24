@@ -26,7 +26,7 @@ place(target,1,3,find('アイリッシュリヴァー','覇走'));
 place(target,1,7,find('アイスカペイド','極走'));
 place(target,1,15,{...record,source:'custom'});
 target[16] = {...selected[16]};
-const result = window.Dabimas.logic.inbreed.judgeInbreed(target,[],table,
+const result = window.Dabimas.logic.inbreed.judgeInbreed(target,table,
   pedigree.buildIdentityResolver({nodeTable:table,customRecordsById:new Map([[record.id,record]])}));
 assert.deepEqual(plain(result.inbreedColorIndexes),[1,12,30,14,26]);
 assert.equal(result.count,5); assert.equal(result.dangerous,false);
@@ -35,7 +35,7 @@ assert.deepEqual(plain(result.crosses[0].occurrences.map(o=>o.path)),['F','MMMM'
 assert.equal(result.crosses[0].representativeNodeId,'0000140567-00');
 // Real placeholder metadata has no sexKind: extraction must retain its existing display.
 const live = [...target.slice(0,16),...selected.slice(16)];
-const liveResult = window.Dabimas.logic.inbreed.judgeInbreed(live,[],table,resolver);
+const liveResult = window.Dabimas.logic.inbreed.judgeInbreed(live,table,resolver);
 assert.deepEqual(plain(liveResult.inbreedColorIndexes),[1,16]);
 assert.equal(liveResult.count,7); assert.equal(liveResult.dangerous,true);
 assert.equal(liveResult.crosses[0].bloodVolume,75000);

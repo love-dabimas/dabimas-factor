@@ -4,8 +4,7 @@
   logic.plan.diagnoseStep = function (sireBoard, mareBoard, options) {
     options = options || {};
     var selected = logic.plan.buildStepSelected(sireBoard, mareBoard);
-    var cross = logic.inbreed.judgeInbreed(selected, options.inbreedExceptions || [],
-      options.nodeTable || null, options.resolver || null);
+    var cross = logic.inbreed.judgeInbreed(selected, options.nodeTable || null, options.resolver || null);
     var counts = logic.inbreed.buildInbreedFactorCounts(
       cross.sameNameGroups, cross.siblingGroups, cross.inbreedList || new Array(32).fill(null));
     var factorCd = selected.map(function (cell) {

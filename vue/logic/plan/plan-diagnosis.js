@@ -585,7 +585,6 @@
    *   selected            画面の 32 セル
    *   brosData            全兄妹データ（既存 this.brosData）
    *   nodeTable           window.Dabimas.pedigreeNodes
-   *   inbreedExceptions   既存 this.inbreedExceptions
    *   resolveHorse(entry) セルの馬を descendants 15 件つきのマスター馬へ解決する関数
    *   resolveMare(name)   基礎繁殖牝馬を名前から解決する関数
    */
@@ -764,7 +763,6 @@
             var fallbackStepSelected = buildStepSelected(fallbackBoard, mareBoard);
             var fallbackCrossResult = judgeInbreed(
               fallbackStepSelected,
-              input.inbreedExceptions || [],
               input.nodeTable || null,
               diagnosisResolver
             );
@@ -798,7 +796,6 @@
         var stepSelected = buildStepSelected(sireBoard, mareBoard);
         var crossResult = judgeInbreed(
           stepSelected,
-          input.inbreedExceptions || [],
           input.nodeTable || null,
           diagnosisResolver
         );

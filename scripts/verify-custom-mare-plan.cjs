@@ -1,5 +1,5 @@
 const {
-  assert, horses, pedigree, table, plain, judge, run, window, bros, exceptions, board,
+  assert, horses, pedigree, table, plain, judge, run, window, bros, board,
 } = require("./verify-p2d-common.cjs");
 
 for (const file of [
@@ -41,7 +41,6 @@ const diagnosis = window.Dabimas.logic.plan.diagnoseBreedingPlan({
   brosData: bros,
   nodeTable: table,
   resolver,
-  inbreedExceptions: exceptions,
   resolveHorse: (entry) => byNodeId.get(entry?.nodeId) || null,
   resolveMareByRef: (ref) =>
     ref?.kind === "master" ? byNodeId.get(ref.nodeId) || null : null,
@@ -96,7 +95,7 @@ const summaryOf = (horse) => ({
   son: horse.son || "", factors: horse.factors, source: "base",
 });
 const app = {
-  selected, brosData: bros, inbreedExceptions: exceptions,
+  selected, brosData: bros,
   identityResolver: resolver,
   horsesBase: horses.map(summaryOf),
   customHorseDetails: { [customMare.id]: customMare },
@@ -141,7 +140,6 @@ const ordinaryDiagnosis = window.Dabimas.logic.plan.diagnoseBreedingPlan({
   brosData: bros,
   nodeTable: table,
   resolver,
-  inbreedExceptions: exceptions,
   resolveHorse: (entry) => byNodeId.get(entry?.nodeId) || null,
   resolveMare: (name) => horses.find((horse) => horse.name === name && horse.sex === "1") || null,
 });

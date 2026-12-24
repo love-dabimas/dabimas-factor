@@ -12,7 +12,7 @@
  * getCellIdQue がセル0を積み続けて戻ってこなくなる問題も踏む。
  */
 const {
-  assert, horses, pedigree, table, run, window, bros, exceptions, plain,
+  assert, horses, pedigree, table, run, window, bros, plain,
 } = require("./verify-p2d-common.cjs");
 
 for (const file of [
@@ -130,7 +130,6 @@ if (detected.baseMareRef) {
 
 const result = plan.diagnoseBreedingPlan({
   selected, brosData: bros, nodeTable: table, resolver: makeResolver(),
-  inbreedExceptions: exceptions,
   resolveHorse: (entry) => (entry ? horsesByKey.get(planHorseKey(entry)) || null : null),
   resolveMare: (name) => horses.find((horse) => horse.name === name && horse.sex === "1") || null,
   resolveMareByRef: (ref) => maresByRef.get(makeResolver().identityKey(ref)) || null,
@@ -148,7 +147,7 @@ assert.equal(result.steps[0].displayedTheory, "PERFECT", "工程1は完璧な配
 // 最終工程は種牡馬側の盤面をそのまま使うので、盤面自身の判定と一致するはず。
 const theory = window.Dabimas.logic.theory;
 const cross = window.Dabimas.logic.inbreed.judgeInbreed(
-  selected, exceptions, table, makeResolver()
+  selected, table, makeResolver()
 );
 const parentLineAt = (index) =>
   (selected[index] && typeof selected[index].parentLine === "string"

@@ -811,9 +811,9 @@ master から全兄妹 4076 ペアが自動で取れるのに対し、`brosData.
 
 #### 例外ルールとの関係
 
-`json/inbreed-exceptions.json` は馬名ベースのルール。**形式は変更しない。**
-node ベース判定の後段に現行どおり適用する。将来 nodeId 指定に対応する場合は
-`trigger.nodeId` を任意フィールドとして追加し、名前指定と併存させる。
+馬名ベースの例外ルール（`json/inbreed-exceptions.json`）は廃止した（#28）。
+同じ馬・全兄妹は血統番号だけで判定する。例外は、共通の牝馬と関係のない父方の
+祖先のクロスまで消していた。
 
 #### UI 表示（コメント種別）
 
@@ -1455,7 +1455,7 @@ boot()
 | `json/dabimasFactor-details/*.json` | `nodeId` + `mares` 追加 |
 | `json/dabimasFactor.json` | 同上（フォールバック経路） |
 | `json/brosData.json` | 変更なし（手動オーバーライドとして残す） |
-| `json/inbreed-exceptions.json` | 変更なし |
+| `json/inbreed-exceptions.json` | 廃止（#28） |
 
 ### 11.3 フロントエンド（ロジック）
 

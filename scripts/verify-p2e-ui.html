@@ -31,7 +31,7 @@
     let app;
     for (let i = 0; i < 200; i++) {
       app = frame.contentWindow.__debugAppInstance;
-      if (app?.horseSummaryLoaded && app.horsesBase?.length && frame.contentWindow.Dabimas.pedigreeNodes && app.inbreedExceptions?.length) break;
+      if (app?.horseSummaryLoaded && app.horsesBase?.length && frame.contentWindow.Dabimas.pedigreeNodes) break;
       await wait(100);
     }
     result.boot = { app: !!app, screen: app?.currentScreen, loaded: app?.horseSummaryLoaded, horseCount: app?.horsesBase?.length, text: frame.contentDocument.body.innerText.slice(0,1000) };
@@ -95,7 +95,7 @@
     await app.onChangeMain(1,7,find('アイスカペイド','極走'));
     await app.onChangeMain(1,3,find('アイリッシュリヴァー','覇走'));
     await app.onChangeMain(1,1,find('アイネスフウジン','覇煌'));
-    const report = win.Dabimas.logic.inbreed.judgeInbreed(app.selected,app.inbreedExceptions,win.Dabimas.pedigreeNodes,app.identityResolver);
+    const report = win.Dabimas.logic.inbreed.judgeInbreed(app.selected,win.Dabimas.pedigreeNodes,app.identityResolver);
     result.report4 = {colors:report.inbreedColorIndexes,count:report.count,dangerous:report.dangerous,crosses:report.crosses};
     check(JSON.stringify(report.inbreedColorIndexes) === '[1,12,30,14,26]', 'report colors');
     check(report.count === 5 && !report.dangerous, 'report count/danger');

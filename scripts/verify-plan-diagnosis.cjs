@@ -36,11 +36,6 @@ const brosData = readJson("json/brosData.json").brosData;
 const nodeTable = window.Dabimas.logic.pedigree.buildNodeTable(
   readJson("json/pedigreeNodes.json")
 );
-const rawExceptions = readJson("json/inbreed-exceptions.json");
-const inbreedExceptions = Array.isArray(rawExceptions)
-  ? rawExceptions
-  : rawExceptions.exceptions || [];
-
 const plan = window.Dabimas.logic.plan;
 const { setDataForPedigree, getCellIdQue } = window.Dabimas.logic.pedigree;
 
@@ -105,7 +100,6 @@ function diagnose(selected) {
     brosData,
     nodeTable,
     resolver,
-    inbreedExceptions,
     resolveHorse,
     resolveMare,
   });

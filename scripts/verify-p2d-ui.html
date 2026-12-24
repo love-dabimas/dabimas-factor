@@ -31,7 +31,7 @@
     let app;
     for (let i = 0; i < 200; i++) {
       app = frame.contentWindow.__debugAppInstance;
-      if (app?.horseSummaryLoaded && app.horsesBase?.length && frame.contentWindow.Dabimas.pedigreeNodes && app.inbreedExceptions?.length) break;
+      if (app?.horseSummaryLoaded && app.horsesBase?.length && frame.contentWindow.Dabimas.pedigreeNodes) break;
       await wait(100);
     }
     result.boot = { app: !!app, screen: app?.currentScreen, loaded: app?.horseSummaryLoaded, horseCount: app?.horsesBase?.length, text: frame.contentDocument.body.innerText.slice(0,1000) };
@@ -50,7 +50,7 @@
     result.roots = [app.selected[0], app.selected[16]].map(h => ({name:h.name,identityRef:h.identityRef,sexKind:h.sexKind}));
     result.colors = Array.from(app.dispColor);
     result.theory = app.styleThoeryClass;
-    result.crosses = win.Dabimas.logic.inbreed.judgeInbreed(app.selected, app.inbreedExceptions, win.Dabimas.pedigreeNodes, app.identityResolver).crosses.length;
+    result.crosses = win.Dabimas.logic.inbreed.judgeInbreed(app.selected, win.Dabimas.pedigreeNodes, app.identityResolver).crosses.length;
     check(result.roots[0].identityRef.kind === 'master' && result.roots[0].sexKind === 'male', 'sire metadata');
     check(result.roots[1].identityRef.kind === 'master' && result.roots[1].sexKind === 'female', 'dam metadata');
     check(JSON.stringify(result.colors.map((c,i)=>c?i:null).filter(i=>i!==null)) === '[0]', 'female color was not suppressed');
@@ -67,7 +67,7 @@
     await app.onChangeMain(1, 7, luna);
     app.$set(app.selected, 16, {name:'ワタシノヒンバ', index:16, sex:'1', sexKind:'female', identityRef:{kind:'unknown'}, factors:['','','']});
     await app.dispInbreed(); app.dispTheory(); await app.$nextTick();
-    const report = win.Dabimas.logic.inbreed.judgeInbreed(app.selected, app.inbreedExceptions, win.Dabimas.pedigreeNodes, app.identityResolver);
+    const report = win.Dabimas.logic.inbreed.judgeInbreed(app.selected, win.Dabimas.pedigreeNodes, app.identityResolver);
     result.report1 = {colors:report.inbreedColorIndexes, crosses:report.crosses, dangerous:report.dangerous};
     check(JSON.stringify(report.inbreedColorIndexes) === '[1]', 'report colors');
     check(report.crosses.length === 1 && report.crosses[0].bloodVolume === 50000 && report.dangerous, 'report cross');

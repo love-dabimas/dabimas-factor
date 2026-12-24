@@ -170,8 +170,6 @@
           inbreedLogTimer: null,
           deferInbreedCount: false,
           deferredInbreedCountRequested: false,
-          // インブリード例外ルール
-          inbreedExceptions: [],
           isCapturingScreenshot: false,
           html2CanvasLoadPromise: null,
           lockedMobileAppHeight: null,

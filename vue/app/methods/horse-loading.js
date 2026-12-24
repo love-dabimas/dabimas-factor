@@ -1113,10 +1113,7 @@
               "血統データの取得に失敗しました。通信状況を確認して、もう一度選択してください。",
           };
         },
-        // readyPromise: インブリード例外ルール読み込み（loadInbreedExceptions）の Promise。
-        // summary fetch と並行に読み込みを開始しつつ、復元処理（c4 内の dispInbreed が
-        // 例外ルールを使う）だけはこの Promise の解決を待ってから行う。
-        dbinitializer(readyPromise) {
+        dbinitializer() {
           const nodeTablePromise = fetch("./json/pedigreeNodes.json")
             .then((response) => {
               if (!response.ok) {
@@ -1138,8 +1135,7 @@
               // identityResolver を作り直させる（app-state.js の identityResolverVersion）。
               this.identityResolverVersion += 1;
             });
-          const waitReady = () =>
-            Promise.all([Promise.resolve(readyPromise), nodeTablePromise]);
+          const waitReady = () => nodeTablePromise;
           const savedHorsePromise = this.loadSavedHorseSummaries();
           const editStallionPromise = this.loadEditStallions();
           // グローバル設定は復元チェーンを待たせず、マスターと並行で読み込む。
