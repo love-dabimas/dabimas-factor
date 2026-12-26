@@ -41,6 +41,7 @@ function makeApp() {
     styleFactorClasses: new Array(32).fill(null), parentLines: new Array(32).fill(null),
     styleParentLineClasses: new Array(32).fill(null),
     $set(target, key, value) { target[key] = value; },
+    clearManualInbreedForIndex() {},
   };
   Object.assign(app, window.Dabimas.app.methods);
   return app;

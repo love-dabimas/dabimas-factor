@@ -287,6 +287,9 @@
               }
             }
 
+            // 馬が入れ替わるマスの手動クロスは、前の馬に付けたものなので消す
+            this.clearManualInbreedForIndex(cellIndex);
+
             // セットする＋自分の位置も併せてセットする
             if (horseData) {
               this.$set(this.selected, cellIndex, {
@@ -379,6 +382,8 @@
             
             // 【最適化】reverseCellIndexを事前計算
             const reverseCellIndex = reverseNum + sexOffset;
+            // 「★N薄め」も作り替わるので、同じく前の馬の手動クロスを消す
+            this.clearManualInbreedForIndex(reverseCellIndex);
 
             if (name) {
               // 追加モード

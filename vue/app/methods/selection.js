@@ -28,6 +28,10 @@
   Object.assign(window.Dabimas.app.methods, {
         // ハート（強制インブリード）ボタンクリック時
         handleInbreedButtonClick: function (index) {
+          // 押せないハート（空きマスがある間・自動クロス）では、付けた記録を書き換えない
+          if (this.isInbreedButtonClicked[index] === 0) {
+            return;
+          }
           // それぞれのボタンコンポーネントのキーを更新（再レンダリングさせたいから）
           const changedIsButtonClicked =
             this.isInbreedButtonClicked[index] * -1;

@@ -193,6 +193,11 @@
           if (typeof window === "undefined" || !window.localStorage) {
             return;
           }
+          // 空きマスがある間は、自動のクロスと同じく手動のクロスも出さない。
+          // 記録は消さないので、埋め直せば元に戻る。
+          if (!this.selected.every((horse) => horse)) {
+            return;
+          }
           const manualIndexes =
             window.Dabimas.logic.storage.localStorage.readManualInbreedIndexes();
           if (!manualIndexes) {

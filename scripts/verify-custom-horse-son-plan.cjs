@@ -37,6 +37,7 @@ const cells = {
 };
 Object.assign(cells, window.Dabimas.app.methods);
 Object.assign(cells, {
+  clearManualInbreedForIndex() {},
   setFactorName() {},
   setFactorCd(row, col, value) { this.factorCd[row][col] = value; },
   setFactorCss() {},
