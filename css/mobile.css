@@ -873,4 +873,20 @@ html.dabimas-name-small .exp-mobile-layout .exp-mobile-horse-text {
     height: calc(var(--exp-mobile-row-height) - 3px) !important;
     font-size: clamp(9px, calc(var(--exp-mobile-row-height) * 0.5), 16px);
   }
+
+  /* ヘッダーの因子名（短・速・底…）は、上の #24 の指定が当たらず小さいままだった（#31）。 */
+  .exp-mobile-layout header td[class^="f0"]:not([class*="_"]),
+  .exp-mobile-layout header td[class^="f1"] {
+    font-size: calc(var(--exp-header-row) * 0.72) !important;
+  }
+
+  /* 左の父・母の帯（#31）。 */
+  .exp-mobile-layout .table_main .exp-mobile-label-col {
+    width: 20px !important;
+  }
+
+  .exp-mobile-layout .table_main > tbody > tr > td[class*="father"],
+  .exp-mobile-layout .table_main > tbody > tr > td[class*="mother"] {
+    font-size: clamp(9px, calc(var(--exp-mobile-row-height) * 0.58), 16px) !important;
+  }
 }
