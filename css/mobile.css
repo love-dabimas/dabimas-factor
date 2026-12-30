@@ -889,4 +889,31 @@ html.dabimas-name-small .exp-mobile-layout .exp-mobile-horse-text {
   .exp-mobile-layout .table_main > tbody > tr > td[class*="mother"] {
     font-size: clamp(9px, calc(var(--exp-mobile-row-height) * 0.58), 16px) !important;
   }
+
+  /* 親系統（Ne・Ro など）の欄（#31）。 */
+  .exp-mobile-layout .table_main .exp-mobile-parentline-col {
+    width: 26px !important;
+  }
+
+  .exp-mobile-layout .table_main .styleParentLine {
+    width: 26px !important;
+    min-width: 26px !important;
+    max-width: 26px !important;
+  }
+
+  .exp-mobile-layout .table_main .styleParentLineText {
+    font-size: clamp(9px, calc(var(--exp-mobile-row-height) * 0.48), 14px) !important;
+  }
+
+  /* 世代の丸数字も、隣の親系統と揃えて大きくする（#31）。 */
+  .exp-mobile-layout .table_main .exp-mobile-generation-col {
+    width: 20px !important;
+  }
+
+  .exp-mobile-layout .table_main td.styleFactorClassMain:nth-last-child(n + 4) {
+    width: 20px !important;
+    min-width: 20px !important;
+    max-width: 20px !important;
+    font-size: clamp(11px, calc(var(--exp-mobile-row-height) * 0.56), 16px) !important;
+  }
 }
