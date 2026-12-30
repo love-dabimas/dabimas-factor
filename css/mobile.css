@@ -851,3 +851,26 @@ html.dabimas-name-small .exp-mobile-layout .exp-mobile-horse-text {
     font-size: calc(var(--exp-header-row) * 0.9) !important;
   }
 }
+
+/* 同じ幅の縦長の画面（iPad の縦向き）では馬名の右が大きく空くので、因子の列へ回す（#30）。
+   高さの条件は、横向きのスマホを外すため。 */
+@media (min-width: 600px) and (min-height: 600px) {
+  .exp-mobile-layout .table_main .exp-mobile-factor-col {
+    width: 32px !important;
+  }
+
+  /* 世代の丸数字も同じクラスなので、右端の因子の列だけに絞る。 */
+  .exp-mobile-layout .table_main td.styleFactorClassMain:nth-last-child(-n + 3) {
+    width: 32px !important;
+    min-width: 32px !important;
+    max-width: 32px !important;
+    font-size: clamp(11px, calc(var(--exp-mobile-row-height) * 0.62), 20px) !important;
+  }
+
+  /* 「因」「因子」は 18px 固定で行より低く浮いて見えるので、「子系統」と揃えて行の高さに合わせる。 */
+  .exp-mobile-layout .table_main .styleFactorClassMain .v-btn.v-size--x-small,
+  .exp-mobile-layout .table_main .exp-mobile-text-btn {
+    height: calc(var(--exp-mobile-row-height) - 3px) !important;
+    font-size: clamp(9px, calc(var(--exp-mobile-row-height) * 0.5), 16px);
+  }
+}
